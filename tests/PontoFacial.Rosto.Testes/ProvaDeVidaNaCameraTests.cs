@@ -84,6 +84,30 @@ public sealed class ProvaDeVidaNaCameraTests
     }
 
     [Fact]
+    public void Antes_de_comecar_o_aviso_diz_por_que_o_quadro_nao_serviu()
+    {
+        var prova = new ProvaDeVidaNaCamera(Fotos.Reconhecedor, Desafio, Criterio);
+        var retrato = Fotos.Imagem("marcos-pontes.jpg");
+
+        Assert.Null(prova.Aviso);
+
+        prova.Processar(Fotos.Lisa(320, 240, 90), Quadro(0));
+        Assert.Equal("Nenhum rosto na imagem. Olhe para a câmera, com o rosto inteiro aparecendo.", prova.Aviso);
+
+        prova.Processar(Fotos.Imagem("tripulacao-expedicao-33.jpg"), Quadro(1));
+        Assert.Equal("Há mais de um rosto na imagem: só quem vai marcar o ponto deve aparecer.", prova.Aviso);
+
+        // Pela metade, os olhos ficam a 23 pixels: o rosto é achado, mas não dá para reconhecer.
+        prova.Processar(retrato.Reduzida(Math.Max(retrato.Largura, retrato.Altura) / 2), Quadro(2));
+        Assert.Equal("O rosto está longe: chegue mais perto da câmera.", prova.Aviso);
+        Assert.Equal(Instrucoes.OlheParaACamera, prova.Instrucao);
+
+        prova.Processar(retrato, Quadro(3));
+        Assert.True(prova.Comecou);
+        Assert.Null(prova.Aviso);
+    }
+
+    [Fact]
     public void O_retrato_parado_comeca_a_prova_e_esgota_o_tempo()
     {
         /*

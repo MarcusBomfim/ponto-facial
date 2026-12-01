@@ -68,6 +68,14 @@ public sealed class EmpresaNoBanco
 
     internal BancoDoPonto Banco { get; }
 
+    /// <summary>O código pessoal de cada trabalhador, com a pimenta que fica fora do banco (ADR-0018).</summary>
+    public CodigosPessoais CodigosPessoais(PimentaDoCodigo pimenta)
+    {
+        ArgumentNullException.ThrowIfNull(pimenta);
+
+        return new CodigosPessoais(this, pimenta);
+    }
+
     /// <summary>O empregador como está cadastrado.</summary>
     public Task<Empregador> Empregador(CancellationToken cancelamento = default) =>
         Transacao(Empregador, cancelamento);

@@ -32,6 +32,9 @@ public sealed class ProvaDeVidaNaCamera
     /// </summary>
     public const double FolgaDaCaixa = 0.15;
 
+    /// <summary>O aviso de quando o rosto está na imagem, mas virado: a prova começa de frente.</summary>
+    public const string OlheDeFrente = "Olhe de frente para a câmera, sem virar o rosto.";
+
     private readonly ReconhecedorFacial _reconhecedor;
 
     private readonly Desafio _desafio;
@@ -57,6 +60,12 @@ public sealed class ProvaDeVidaNaCamera
 
     /// <summary>O que mostrar na tela agora; nada quando terminou.</summary>
     public string? Instrucao => _sessao is null ? Instrucoes.OlheParaACamera : _sessao.Instrucao;
+
+    /// <summary>
+    /// Antes de a prova começar, por que o último quadro não serviu: nenhum
+    /// rosto, mais de um, longe, cortado, virado. Depois de começar, nada.
+    /// </summary>
+    public string? Aviso { get; private set; }
 
     /// <summary>O movimento que a pessoa deve fazer agora, para a tela mostrar a seta; nada quando é para olhar de frente.</summary>
     public Movimento? MovimentoPedido => _sessao?.MovimentoPedido;
@@ -109,6 +118,8 @@ public sealed class ProvaDeVidaNaCamera
 
         if (!captura.Capturou)
         {
+            Aviso = captura.Mensagem;
+
             return;
         }
 
@@ -122,9 +133,12 @@ public sealed class ProvaDeVidaNaCamera
 
         if (!SessaoDaProvaDeVida.EstaDeFrente(pontos))
         {
+            Aviso = OlheDeFrente;
+
             return;
         }
 
+        Aviso = null;
         _sessao = SessaoDaProvaDeVida.Iniciar(_desafio, _criterio, new QuadroDaCamera(em, pontos, captura.Modelo));
         _acompanhamento = new AcompanhamentoDoRosto(quadro, pontos);
     }

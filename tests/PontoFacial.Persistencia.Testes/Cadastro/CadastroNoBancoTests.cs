@@ -2,6 +2,7 @@ using Npgsql;
 using PontoFacial.Dominio.Cadastro;
 using PontoFacial.Dominio.Documentos;
 using PontoFacial.Dominio.Testes;
+using PontoFacial.Persistencia.Cadastro;
 
 namespace PontoFacial.Persistencia.Testes.Cadastro;
 
@@ -86,6 +87,34 @@ public sealed class CadastroNoBancoTests(BancoDeTestes banco)
         var erro = await Assert.ThrowsAsync<ConteudoAdulterado>(() => empresa.Trabalhadores.Obter(Exemplos.Joao.Cpf, TestContext.Current.CancellationToken));
 
         Assert.Equal("O cadastro do trabalhador 529.982.247-25 no banco não passa pelas regras do domínio: Falta o nome do trabalhador.", erro.Message);
+    }
+
+    [Fact]
+    public async Task O_trabalhador_ve_os_estabelecimentos_onde_esta_incluido_agora()
+    {
+        var (empresa, empregador) = await banco.NovaEmpresa();
+        var cancelamento = TestContext.Current.CancellationToken;
+        var santos = await empresa.Estabelecimentos.Cadastrar(Estabelecimento.Novo(empregador, "Rua das Palmeiras, 100 - Santos/SP", "America/Sao_Paulo"), cancelamento);
+        var guaruja = await empresa.Estabelecimentos.Cadastrar(Estabelecimento.Novo(empregador, "Av. Puglisi, 300 - Guarujá/SP", "America/Sao_Paulo"), cancelamento);
+        await empresa.Estabelecimentos.Cadastrar(Estabelecimento.Novo(empregador, "Av. Ana Costa, 50 - Santos/SP", "America/Sao_Paulo"), cancelamento);
+        await empresa.Trabalhadores.Gravar(Exemplos.Joao, cancelamento);
+        var rh = Cpf.De("123.456.789-09");
+
+        foreach (var obra in new[] { santos, guaruja })
+        {
+            await empresa.Registros.Abrir(obra, rh, Exemplos.Em(23, 6, 0), cancelamento);
+            await empresa.Registros.Gravar(obra, registro => registro.IncluirTrabalhador(Exemplos.Joao, rh, Exemplos.Em(23, 6, 1)), cancelamento);
+        }
+
+        Assert.Equal(["Av. Puglisi, 300 - Guarujá/SP", "Rua das Palmeiras, 100 - Santos/SP"], (await empresa.Estabelecimentos.OndeEstaIncluido(Exemplos.Joao.Cpf, cancelamento)).Select(e => e.Local));
+
+        // Excluído do Guarujá, só sobra Santos; incluído de novo, o Guarujá volta.
+        await empresa.Registros.Gravar(guaruja, registro => registro.ExcluirTrabalhador(Exemplos.Joao.Cpf, rh, Exemplos.Em(23, 18, 0)), cancelamento);
+        Assert.Equal([new EstabelecimentoDoTrabalhador(santos, "Rua das Palmeiras, 100 - Santos/SP")], await empresa.Estabelecimentos.OndeEstaIncluido(Exemplos.Joao.Cpf, cancelamento));
+
+        await empresa.Registros.Gravar(guaruja, registro => registro.IncluirTrabalhador(Exemplos.Joao, rh, Exemplos.Em(24, 6, 0)), cancelamento);
+        Assert.Equal(2, (await empresa.Estabelecimentos.OndeEstaIncluido(Exemplos.Joao.Cpf, cancelamento)).Count);
+        Assert.Empty(await empresa.Estabelecimentos.OndeEstaIncluido(Exemplos.Maria.Cpf, cancelamento));
     }
 
     [Fact]

@@ -147,6 +147,55 @@ public sealed class CadastroFacialTests
         Assert.Equal("A prova de vida não passou: não há rosto para conferir com o cadastro.", erro.Message);
     }
 
+    [Fact]
+    public void Pelo_coletor_o_cadastro_sai_de_duas_provas_de_vida_com_o_rosto_do_comeco_e_o_do_fim_de_cada_uma()
+    {
+        ProvaDeVida[] provas =
+        [
+            RostosDeTeste.Prova(CapturasDoJoao[0], CapturasDoJoao[1], Exemplos.Em(23, 8, 0)),
+            RostosDeTeste.Prova(CapturasDoJoao[2], CapturasDoJoao[0], Exemplos.Em(23, 8, 1)),
+        ];
+
+        var cadastro = CadastroFacial.Cadastrar(Autorizacao(), provas, Limiar, Exemplos.Em(23, 8, 1));
+
+        // A média das quatro capturas: a primeira entra duas vezes.
+        var esperado = ModeloFacial.Media([CapturasDoJoao[0], CapturasDoJoao[1], CapturasDoJoao[2], CapturasDoJoao[0]]);
+        Assert.Equal(1.0, cadastro.Modelo.Similaridade(esperado), 6);
+        Assert.Equal(2, CadastroFacial.ProvasDoCadastro);
+        Assert.Equal(Exemplos.Joao.Cpf, cadastro.Trabalhador);
+        Assert.Equal(Exemplos.Em(23, 8, 1), cadastro.CadastradoEm);
+    }
+
+    [Fact]
+    public void O_cadastro_pelo_coletor_pede_duas_provas_aprovadas_e_ja_feitas()
+    {
+        var aprovada = RostosDeTeste.Prova(CapturasDoJoao[0], Exemplos.Em(23, 8, 0));
+        var sessao = Cenas.Iniciar(Cenas.Cabeca, Desafio.De([Movimento.Esquerda, Movimento.Cima, Movimento.Direita]));
+        sessao.Registrar(new QuadroDaCamera(Cenas.Quadro(1), null));
+
+        var uma = Assert.Throws<ExcecaoDeDominio>(() => CadastroFacial.Cadastrar(Autorizacao(), [aprovada], Limiar, Exemplos.Em(23, 8, 1)));
+        var recusada = Assert.Throws<ExcecaoDeDominio>(() => CadastroFacial.Cadastrar(Autorizacao(), [aprovada, sessao.Resultado!], Limiar, Exemplos.Em(23, 8, 1)));
+        var depois = Assert.Throws<ExcecaoDeDominio>(() => CadastroFacial.Cadastrar(Autorizacao(), [aprovada, aprovada], Limiar, Exemplos.Em(23, 7, 59)));
+
+        Assert.Equal("O cadastro do rosto pede 2 provas de vida aprovadas; vieram 1.", uma.Message);
+        Assert.Equal("A prova de vida 2 não passou: o rosto só é cadastrado com as provas aprovadas.", recusada.Message);
+        Assert.Equal("A prova de vida 1 terminou depois do cadastro: o cadastro vem das provas já feitas.", depois.Message);
+    }
+
+    [Fact]
+    public void Outro_rosto_numa_das_provas_recusa_o_cadastro_inteiro()
+    {
+        ProvaDeVida[] provas =
+        [
+            RostosDeTeste.Prova(CapturasDoJoao[0], Exemplos.Em(23, 8, 0)),
+            RostosDeTeste.Prova(RostoDaMaria, Exemplos.Em(23, 8, 1)),
+        ];
+
+        var erro = Assert.Throws<ExcecaoDeDominio>(() => CadastroFacial.Cadastrar(Autorizacao(), provas, Limiar, Exemplos.Em(23, 8, 1)));
+
+        Assert.StartsWith("As capturas 1 e 3 não conferem entre si", erro.Message, StringComparison.Ordinal);
+    }
+
     private static AutorizacaoBiometrica Autorizacao() =>
         AutorizacaoBiometrica.Conceder(Exemplos.Construtora, Exemplos.Joao, Exemplos.Termo, Exemplos.Em(23, 7, 0));
 }

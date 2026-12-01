@@ -26,6 +26,12 @@ public sealed class CadastroFacial
 {
     public const int CapturasMinimas = 3;
 
+    /// <summary>
+    /// Quantas provas de vida o cadastro pelo coletor pede. Cada uma dá duas
+    /// capturas, o rosto do começo e o do fim: duas provas dão quatro.
+    /// </summary>
+    public const int ProvasDoCadastro = 2;
+
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
     private CadastroFacial(Documento empregador, Cpf trabalhador, ModeloFacial modelo, DateTimeOffset cadastradoEm)
@@ -92,6 +98,53 @@ public sealed class CadastroFacial
         }
 
         return new CadastroFacial(autorizacao.Empregador, autorizacao.Trabalhador, ModeloFacial.Media(capturas), em);
+    }
+
+    /// <summary>
+    /// O cadastro pelo coletor, com as capturas tiradas de provas de vida
+    /// aprovadas: o rosto cadastrado é o de quem estava diante da câmera e
+    /// fez os movimentos, e não uma foto dele (ADR-0019). As capturas são o
+    /// rosto do começo e o do fim de cada prova, e passam pelas mesmas
+    /// conferências das capturas soltas.
+    /// </summary>
+    public static CadastroFacial Cadastrar(
+        AutorizacaoBiometrica autorizacao,
+        IReadOnlyList<ProvaDeVida> provas,
+        LimiarDeAceitacao limiar,
+        DateTimeOffset em)
+    {
+        ArgumentNullException.ThrowIfNull(provas);
+
+        if (provas.Count < ProvasDoCadastro)
+        {
+            throw new ExcecaoDeDominio(string.Create(
+                PtBr,
+                $"O cadastro do rosto pede {ProvasDoCadastro} provas de vida aprovadas; vieram {provas.Count}."));
+        }
+
+        var capturas = new List<ModeloFacial>();
+
+        for (var i = 0; i < provas.Count; i++)
+        {
+            if (provas[i] is not { Aprovada: true, ModeloInicial: { } inicial, ModeloFinal: { } final })
+            {
+                throw new ExcecaoDeDominio(string.Create(
+                    PtBr,
+                    $"A prova de vida {i + 1} não passou: o rosto só é cadastrado com as provas aprovadas."));
+            }
+
+            if (provas[i].Em > em)
+            {
+                throw new ExcecaoDeDominio(string.Create(
+                    PtBr,
+                    $"A prova de vida {i + 1} terminou depois do cadastro: o cadastro vem das provas já feitas."));
+            }
+
+            capturas.Add(inicial);
+            capturas.Add(final);
+        }
+
+        return Cadastrar(autorizacao, capturas, limiar, em);
     }
 
     /// <summary>

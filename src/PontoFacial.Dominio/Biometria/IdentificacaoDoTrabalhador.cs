@@ -18,6 +18,14 @@ namespace PontoFacial.Dominio.Biometria;
 /// </remarks>
 public sealed class IdentificacaoDoTrabalhador
 {
+    /// <summary>
+    /// Quanto tempo depois do fim da prova de vida o rosto ainda identifica.
+    /// A marcação entra no registro um instante depois do último quadro, na
+    /// fila do estabelecimento; uma prova mais antiga que isso já não diz
+    /// quem está diante do coletor (ADR-0019).
+    /// </summary>
+    public static readonly TimeSpan ValidadeDaConferencia = TimeSpan.FromSeconds(30);
+
     private IdentificacaoDoTrabalhador(Documento empregador, Cpf trabalhador, MeioDeIdentificacao meio, DateTimeOffset em)
     {
         Empregador = empregador;
@@ -52,13 +60,38 @@ public sealed class IdentificacaoDoTrabalhador
     /// </summary>
     public static IdentificacaoDoTrabalhador PorRosto(AutorizacaoBiometrica autorizacao, ConferenciaFacial conferencia)
     {
+        ArgumentNullException.ThrowIfNull(conferencia);
+
+        return PorRosto(autorizacao, conferencia, conferencia.Em);
+    }
+
+    /// <summary>
+    /// Pelo rosto, na hora em que a marcação entra no registro: a do relógio
+    /// lido na fila do estabelecimento, um instante depois da prova de vida.
+    /// É a hora da marcação, e a prova tem de ter terminado há no máximo
+    /// <see cref="ValidadeDaConferencia"/>. A autorização tem de valer na
+    /// captura e na marcação: revogada entre as duas, o rosto não identifica.
+    /// </summary>
+    /// <param name="em">O instante da marcação, igual ou posterior ao da conferência.</param>
+    public static IdentificacaoDoTrabalhador PorRosto(AutorizacaoBiometrica autorizacao, ConferenciaFacial conferencia, DateTimeOffset em)
+    {
         ArgumentNullException.ThrowIfNull(autorizacao);
         ArgumentNullException.ThrowIfNull(conferencia);
 
-        if (!autorizacao.VigenteEm(conferencia.Em))
+        if (!autorizacao.VigenteEm(conferencia.Em) || !autorizacao.VigenteEm(em))
         {
             throw new ExcecaoDeDominio(
                 "Sem autorização biométrica vigente, o rosto não identifica o trabalhador. O código pessoal continua valendo.");
+        }
+
+        if (em < conferencia.Em)
+        {
+            throw new ExcecaoDeDominio("A marcação pelo rosto não pode ser anterior à prova de vida que identificou o trabalhador.");
+        }
+
+        if (em - conferencia.Em > ValidadeDaConferencia)
+        {
+            throw new ExcecaoDeDominio("A prova de vida terminou há mais de 30 segundos e já não identifica quem está diante do coletor. Faça a prova de novo.");
         }
 
         if (conferencia.Empregador != autorizacao.Empregador || conferencia.Trabalhador != autorizacao.Trabalhador)
@@ -78,6 +111,6 @@ public sealed class IdentificacaoDoTrabalhador
                 "O rosto não conferiu com o cadastro do trabalhador. Tente de novo ou marque pelo código pessoal.");
         }
 
-        return new IdentificacaoDoTrabalhador(autorizacao.Empregador, autorizacao.Trabalhador, MeioDeIdentificacao.Rosto, conferencia.Em);
+        return new IdentificacaoDoTrabalhador(autorizacao.Empregador, autorizacao.Trabalhador, MeioDeIdentificacao.Rosto, em);
     }
 }

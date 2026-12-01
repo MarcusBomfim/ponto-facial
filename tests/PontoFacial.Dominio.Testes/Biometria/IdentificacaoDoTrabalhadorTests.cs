@@ -79,6 +79,54 @@ public sealed class IdentificacaoDoTrabalhadorTests
     }
 
     [Fact]
+    public void Na_fila_a_identificacao_pelo_rosto_tem_a_hora_da_marcacao_ate_30_segundos_depois_da_prova()
+    {
+        /*
+         * A prova termina, a conferência é feita e a marcação espera a vez na
+         * fila do estabelecimento: a hora da marcação é a da fila, e não a do
+         * último quadro (ADR-0019).
+         */
+        var autorizacao = Autorizacao();
+        var conferencia = RostosDeTeste.JoaoConferido(autorizacao, Exemplos.Em(23, 12, 1));
+
+        var naFila = IdentificacaoDoTrabalhador.PorRosto(autorizacao, conferencia, conferencia.Em + TimeSpan.FromMilliseconds(400));
+        var noLimite = IdentificacaoDoTrabalhador.PorRosto(autorizacao, conferencia, conferencia.Em + TimeSpan.FromSeconds(30));
+
+        Assert.Equal(TimeSpan.FromSeconds(30), IdentificacaoDoTrabalhador.ValidadeDaConferencia);
+        Assert.Equal(conferencia.Em + TimeSpan.FromMilliseconds(400), naFila.Em);
+        Assert.Equal(MeioDeIdentificacao.Rosto, naFila.Meio);
+        Assert.Equal(Exemplos.Joao.Cpf, naFila.Trabalhador);
+        Assert.Equal(conferencia.Em + TimeSpan.FromSeconds(30), noLimite.Em);
+    }
+
+    [Fact]
+    public void A_prova_velha_e_a_marcacao_anterior_a_prova_nao_identificam()
+    {
+        var autorizacao = Autorizacao();
+        var conferencia = RostosDeTeste.JoaoConferido(autorizacao, Exemplos.Em(23, 12, 1));
+
+        var velha = Assert.Throws<ExcecaoDeDominio>(() =>
+            IdentificacaoDoTrabalhador.PorRosto(autorizacao, conferencia, conferencia.Em + TimeSpan.FromSeconds(30) + TimeSpan.FromMilliseconds(1)));
+        var antes = Assert.Throws<ExcecaoDeDominio>(() =>
+            IdentificacaoDoTrabalhador.PorRosto(autorizacao, conferencia, conferencia.Em - TimeSpan.FromMilliseconds(1)));
+
+        Assert.Equal("A prova de vida terminou há mais de 30 segundos e já não identifica quem está diante do coletor. Faça a prova de novo.", velha.Message);
+        Assert.Equal("A marcação pelo rosto não pode ser anterior à prova de vida que identificou o trabalhador.", antes.Message);
+    }
+
+    [Fact]
+    public void Revogada_entre_a_prova_e_a_marcacao_o_rosto_nao_identifica()
+    {
+        var autorizacao = Autorizacao();
+        var conferencia = RostosDeTeste.JoaoConferido(autorizacao, Exemplos.Em(23, 12, 1));
+        autorizacao.Revogar(conferencia.Em + TimeSpan.FromSeconds(1));
+
+        var erro = Assert.Throws<ExcecaoDeDominio>(() => IdentificacaoDoTrabalhador.PorRosto(autorizacao, conferencia, conferencia.Em + TimeSpan.FromSeconds(2)));
+
+        Assert.Equal(SemAutorizacao, erro.Message);
+    }
+
+    [Fact]
     public void A_conferencia_de_outro_cadastro_nao_serve()
     {
         var doJoao = Autorizacao();
