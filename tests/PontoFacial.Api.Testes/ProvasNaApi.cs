@@ -14,10 +14,11 @@ internal static class ProvasNaApi
     /// Abre a prova no instante dado e manda os quadros de 100 em 100 ms, em
     /// lotes, com o relógio do teste andando junto, até a prova terminar.
     /// </summary>
-    public static async Task<JsonElement> Fazer(HttpClient cliente, object pedido, DateTimeOffset inicio, int porLote = 5, byte[]? imagem = null)
+    /// <param name="abertura">A rota que abre a prova: a do ponto, ou a da gravação do ensaio.</param>
+    public static async Task<JsonElement> Fazer(HttpClient cliente, object pedido, DateTimeOffset inicio, int porLote = 5, byte[]? imagem = null, string abertura = "/api/provas-de-vida")
     {
         RelogioDeTeste.Acertar(inicio);
-        var estado = await (await cliente.PostAsJsonAsync("/api/provas-de-vida", pedido, TestContext.Current.CancellationToken)).Ler<JsonElement>();
+        var estado = await (await cliente.PostAsJsonAsync(abertura, pedido, TestContext.Current.CancellationToken)).Ler<JsonElement>();
         var quadros = estado.GetProperty("quadros").GetString()!;
         var em = 0L;
 

@@ -209,8 +209,9 @@ internal static class ProvaDeVidaRotas
         CancellationToken cancelamento)
     {
         var noQuiosque = sessao.Dono.Papel == Autenticacao.Quiosque;
-        var autorizacao = await biometria.Autorizacoes.Vigente(sessao.Trabalhador, cancelamento);
-        var cadastro = autorizacao is null ? null : await biometria.Cadastros.Obter(sessao.Trabalhador, cancelamento);
+        var cpf = DoTrabalhador(sessao);
+        var autorizacao = await biometria.Autorizacoes.Vigente(cpf, cancelamento);
+        var cadastro = autorizacao is null ? null : await biometria.Cadastros.Obter(cpf, cancelamento);
         var conferencia = cadastro?.Conferir(sessao.Aprovadas[0], limiar);
 
         if (autorizacao is null || conferencia is not { Conferiu: true })
@@ -226,7 +227,7 @@ internal static class ProvaDeVidaRotas
 
         try
         {
-            var trabalhador = await empresa.Trabalhadores.Obter(sessao.Trabalhador, cancelamento);
+            var trabalhador = await empresa.Trabalhadores.Obter(cpf, cancelamento);
             var marcacao = await empresa.Registros.Gravar(
                 sessao.Estabelecimento!.Value,
                 registro => registro.MarcarOnLine(IdentificacaoDoTrabalhador.PorRosto(autorizacao, conferencia, relogio.GetUtcNow()), sessao.Coletor!.Value),
@@ -252,7 +253,7 @@ internal static class ProvaDeVidaRotas
     {
         try
         {
-            var autorizacao = await biometria.Autorizacoes.Vigente(sessao.Trabalhador, cancelamento)
+            var autorizacao = await biometria.Autorizacoes.Vigente(DoTrabalhador(sessao), cancelamento)
                 ?? throw new ExcecaoDeDominio("Sem autorização biométrica vigente, o rosto não é cadastrado.");
             var cadastro = CadastroFacial.Cadastrar(autorizacao, sessao.Aprovadas, limiar, relogio.GetUtcNow());
             await biometria.Cadastros.Gravar(cadastro, cancelamento);
@@ -267,11 +268,15 @@ internal static class ProvaDeVidaRotas
         }
     }
 
+    /// <summary>A marcação e o cadastro são sempre de um trabalhador; só a gravação do ensaio não tem.</summary>
+    private static Cpf DoTrabalhador(SessaoNaCamera sessao) =>
+        sessao.Trabalhador ?? throw new InvalidOperationException("A prova de marcação e a de cadastro são de um trabalhador.");
+
     /// <summary>
     /// Os quadros do formulário: um campo <c>quadro</c> com a imagem e um
     /// <c>em</c> com o tempo dela, para cada quadro, na ordem. Nada mais.
     /// </summary>
-    private static async Task<IReadOnlyList<QuadroRecebido>> LerQuadros(HttpRequest requisicao, CancellationToken cancelamento)
+    internal static async Task<IReadOnlyList<QuadroRecebido>> LerQuadros(HttpRequest requisicao, CancellationToken cancelamento)
     {
         if (!requisicao.HasFormContentType)
         {

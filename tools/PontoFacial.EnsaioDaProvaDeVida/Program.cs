@@ -8,12 +8,37 @@ using PontoFacial.Rosto;
 
 /*
  * dotnet run --project tools/PontoFacial.EnsaioDaProvaDeVida -c Release -- <pasta da base> <relatório.md> [apresentações por espécie] [--genuinas <pasta>]
+ * dotnet run --project tools/PontoFacial.EnsaioDaProvaDeVida -c Release -- --so-genuinas <pasta das sessões> <relatório.md>
  *
  * A base tem uma pasta por pessoa, como a LFW. A primeira foto de cada
  * pessoa, quando é de frente, vira instrumento de ataque; as pessoas com
  * quatro fotos ou mais dão a troca de fotos. Cada tentativa é sorteada com
  * semente fixa: duas execuções dão os mesmos números.
+ *
+ * Com --so-genuinas, só as sessões gravadas com gente de verdade, julgadas
+ * pelo critério em uso: a falsa rejeição, sem o ensaio de ataques (ADR-0022).
  */
+if (args is ["--so-genuinas", var pastaDasSessoes, var relatorioDasGenuinas])
+{
+    using var reconhecedorDasGenuinas = new ReconhecedorFacial(ReconhecedorFacial.PastaPadrao);
+    var refeitas = SessoesGravadas.Rodar(reconhecedorDasGenuinas, Tentativa.ParaMedir, Path.GetFullPath(pastaDasSessoes)).ToList();
+
+    if (refeitas.Count == 0)
+    {
+        Console.Error.WriteLine($"Nenhuma sessão gravada em {pastaDasSessoes}.");
+        return 2;
+    }
+
+    var emUso = LimiaresCalibrados.ProvaDeVidaNaLfw;
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(relatorioDasGenuinas))!);
+    File.WriteAllText(
+        relatorioDasGenuinas,
+        RelatorioDasGenuinas.Escrever(Path.GetFileName(Path.GetFullPath(pastaDasSessoes)), DateOnly.FromDateTime(DateTime.Now), emUso, refeitas));
+    Console.WriteLine($"{refeitas.Count(sessao => !RelatorioDasGenuinas.Aceita(emUso, sessao.Resultado))} de {refeitas.Count} sessões recusadas. Relatório em {relatorioDasGenuinas}.");
+
+    return 0;
+}
+
 var opcoes = args.ToList();
 string? genuinas = null;
 var indice = opcoes.IndexOf("--genuinas");
@@ -171,15 +196,15 @@ foreach (var especie in Especies.Todas)
     }
 }
 
-var sessoes = new List<(string Nome, ProvaDeVida? Resultado)>();
+var sessoes = new List<SessaoRefeita>();
 
 if (genuinas is not null)
 {
-    sessoes.AddRange(SessoesGravadas.Rodar(reconhecedor, genuinas));
+    sessoes.AddRange(SessoesGravadas.Rodar(reconhecedor, Tentativa.ParaMedir, genuinas));
 
-    foreach (var (_, resultado) in sessoes)
+    foreach (var sessao in sessoes)
     {
-        ensaio.RegistrarGenuina(RelevoJulgavel(resultado));
+        ensaio.RegistrarGenuina(RelevoJulgavel(sessao.Resultado));
     }
 }
 

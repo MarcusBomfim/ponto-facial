@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using PontoFacial.Api.Configuracao;
+using PontoFacial.Api.Vivacidade;
+using PontoFacial.Dominio.Biometria.Vivacidade;
 using PontoFacial.Dominio.Cadastro;
 using PontoFacial.Dominio.Documentos;
 using PontoFacial.Persistencia;
@@ -33,6 +36,78 @@ internal static class DesenvolvimentoRotas
 
         desenvolvimento.MapGet(string.Empty, () => TypedResults.Ok(new AmbienteDeDesenvolvimento("Development")));
         desenvolvimento.MapPost("/obra-de-exemplo", MontarObra);
+
+        // A gravação das provas de vida para medir a falsa rejeição (ADR-0022).
+        var gravacoes = desenvolvimento.MapGroup("/gravacoes");
+        gravacoes.MapGet(string.Empty, SituacaoDasGravacoes);
+        gravacoes.MapPost(string.Empty, AbrirGravacao);
+        gravacoes.MapPost("/{id:guid}/quadros", QuadrosDaGravacao);
+        gravacoes.MapDelete("/{id:guid}", (Guid id, GravacoesDeProvas provas) => provas.Cancelar(id) ? TypedResults.NoContent() : throw new NaoEncontrado("Esta gravação não existe mais."));
+    }
+
+    private static Ok<SituacaoDasGravacoes> SituacaoDasGravacoes(GravacoesDeProvas provas)
+    {
+        var pasta = provas.Pasta();
+        var (gravadas, aprovadas) = provas.Contar();
+
+        return TypedResults.Ok(new SituacaoDasGravacoes(pasta, gravadas, aprovadas));
+    }
+
+    private static Created<GravacaoMostrada> AbrirGravacao(PedidoDeGravacao pedido, GravacoesDeProvas provas)
+    {
+        var sessao = provas.Abrir(pedido.Condicao);
+
+        return TypedResults.Created($"/desenvolvimento/gravacoes/{sessao.Id}", Mostrar(sessao, SituacaoDaProva.EmAndamento));
+    }
+
+    /// <summary>Os quadros vão para a prova de verdade e para a pasta; no fim, o resultado com o relevo de cada movimento.</summary>
+    private static async Task<IResult> QuadrosDaGravacao(Guid id, HttpRequest requisicao, GravacoesDeProvas provas, TimeProvider relogio, CancellationToken cancelamento)
+    {
+        var sessao = provas.Obter(id);
+        var quadros = await ProvaDeVidaRotas.LerQuadros(requisicao, cancelamento);
+
+        await sessao.Vez.WaitAsync(cancelamento);
+
+        try
+        {
+            sessao.Receber(quadros, relogio.GetUtcNow());
+
+            if (sessao.Recusa is null && !sessao.Pronta)
+            {
+                return TypedResults.Ok(Mostrar(sessao, SituacaoDaProva.EmAndamento));
+            }
+
+            var (prova, pasta) = provas.Encerrar(id, sessao.Recusa);
+            var resultado = new ResultadoDaGravacao(
+                pasta,
+                prova is { Aprovada: true },
+                prova?.Motivo?.ToString() ?? (prova is null ? "RecusadaPeloServidor" : null),
+                prova?.MenorRelevo,
+                [.. (prova?.Movimentos ?? []).Select(feito => new MovimentoGravado(feito.Movimento, feito.Relevo, feito.QuadrosMedidos, feito.Duracao.TotalSeconds))]);
+
+            return TypedResults.Ok(Mostrar(sessao, sessao.Pronta ? SituacaoDaProva.Concluida : SituacaoDaProva.Recusada, sessao.Recusa, resultado));
+        }
+        finally
+        {
+            sessao.Vez.Release();
+        }
+    }
+
+    private static GravacaoMostrada Mostrar(SessaoNaCamera sessao, SituacaoDaProva situacao, string? mensagem = null, ResultadoDaGravacao? resultado = null)
+    {
+        var andando = situacao == SituacaoDaProva.EmAndamento;
+
+        return new GravacaoMostrada(
+            sessao.Id,
+            situacao,
+            andando ? sessao.Atual.Instrucao : null,
+            andando ? sessao.Atual.Aviso : null,
+            andando ? sessao.Atual.MovimentoPedido : null,
+            mensagem,
+            $"/desenvolvimento/gravacoes/{sessao.Id}/quadros",
+            ProvaDeVidaRotas.QuadrosPorSegundo,
+            ProvaDeVidaRotas.LadoMaximo,
+            resultado);
     }
 
     /// <summary>
@@ -124,3 +199,28 @@ internal sealed record AmbienteDeDesenvolvimento(string Ambiente);
 internal sealed record ObraDeExemplo(Guid Empresa, Guid Obra, string CodigoDoJoao, TokensDeExemplo Tokens);
 
 internal sealed record TokensDeExemplo(string Rh, string Gestor, string Joao, string Maria, string Quiosque);
+
+/// <summary>Onde as provas são gravadas, quantas já foram e quantas a prova de vida aprovou.</summary>
+internal sealed record SituacaoDasGravacoes(string Pasta, int Gravadas, int Aprovadas);
+
+/// <param name="Condicao">Como a prova foi feita, para o relatório: "contraluz, com óculos", "celular, luz de frente".</param>
+internal sealed record PedidoDeGravacao(string Condicao);
+
+/// <summary>A gravação, com os mesmos campos da prova de vida que o aplicativo já lê, e o resultado no fim.</summary>
+internal sealed record GravacaoMostrada(
+    Guid Id,
+    SituacaoDaProva Situacao,
+    string? Instrucao,
+    string? Aviso,
+    Movimento? Movimento,
+    string? Mensagem,
+    string Quadros,
+    int QuadrosPorSegundo,
+    int LadoMaximo,
+    ResultadoDaGravacao? Resultado);
+
+/// <param name="Sessao">A pasta da sessão, dentro da pasta das gravações.</param>
+/// <param name="Motivo">Por que a prova recusou; "RecusadaPeloServidor" quando foram os quadros atrasados ou adiantados.</param>
+internal sealed record ResultadoDaGravacao(string Sessao, bool Aprovada, string? Motivo, double? MenorRelevo, IReadOnlyList<MovimentoGravado> Movimentos);
+
+internal sealed record MovimentoGravado(Movimento Movimento, double Relevo, int QuadrosMedidos, double Segundos);

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { Api, Banco, VideoDoRetrato } from './apoio/pilha';
+import { Api, Banco, PastaDasGravacoes, VideoDoRetrato } from './apoio/pilha';
 
 /*
  * O aplicativo inteiro, de verdade: a API do ensaio — a mesma API, com o
@@ -40,7 +40,7 @@ export default defineConfig({
     { name: 'preparacao', testMatch: /preparacao\.setup\.ts/ },
     {
       name: 'tablet',
-      testMatch: /quiosque\.spec\.ts/,
+      testMatch: /(quiosque|gravacao)\.spec\.ts/,
       use: { ...tablet, launchOptions: { args: cameraFalsa } },
       dependencies: ['preparacao'],
     },
@@ -70,6 +70,7 @@ export default defineConfig({
       ),
       ASPNETCORE_URLS: Api,
       Ensaio__Banco: Banco,
+      Desenvolvimento__PastaDasGravacoes: PastaDasGravacoes,
     },
     timeout: 180_000,
   },

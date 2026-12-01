@@ -52,6 +52,7 @@ internal static class Servicos
         servicos.AddSingleton(LimiaresCalibrados.SFaceNaLfw);
         servicos.AddSingleton<IFabricaDeProvas>(provedor => new ProvasPeloReconhecedor(provedor.GetRequiredService<ReconhecedorFacial>(), LimiaresCalibrados.ProvaDeVidaNaLfw));
         servicos.AddSingleton<ProvasEmAndamento>();
+        servicos.AddSingleton<GravacoesDeProvas>();
 
         return servicos;
     }

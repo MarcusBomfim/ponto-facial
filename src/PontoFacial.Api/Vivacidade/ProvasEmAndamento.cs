@@ -65,7 +65,7 @@ internal sealed class SessaoNaCamera
 
     private long _ultimoEm = -1;
 
-    public SessaoNaCamera(Guid id, DonoDaProva dono, Finalidade finalidade, Cpf trabalhador, Guid? estabelecimento, Coletor? coletor, DateTimeOffset abertaEm, IFabricaDeProvas fabrica)
+    public SessaoNaCamera(Guid id, DonoDaProva dono, Finalidade finalidade, Cpf? trabalhador, Guid? estabelecimento, Coletor? coletor, DateTimeOffset abertaEm, IFabricaDeProvas fabrica)
     {
         Id = id;
         Dono = dono;
@@ -85,7 +85,8 @@ internal sealed class SessaoNaCamera
 
     public Finalidade Finalidade { get; }
 
-    public Cpf Trabalhador { get; }
+    /// <summary>De quem é a prova; nada na gravação do ensaio, que não identifica ninguém (ADR-0022).</summary>
+    public Cpf? Trabalhador { get; }
 
     /// <summary>Onde marcar, na prova de marcação.</summary>
     public Guid? Estabelecimento { get; }

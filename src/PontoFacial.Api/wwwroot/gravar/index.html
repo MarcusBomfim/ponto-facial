@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gravar provas de vida — Ponto Facial</title>
+    <meta name="description" content="Só em desenvolvimento: grava provas de vida de gente de verdade para medir a falsa rejeição.">
+    <meta name="theme-color" content="#0b4f3a">
+    <link rel="icon" href="/app/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/app/estilo.css">
+    <script type="module" src="/app/gravar.js"></script>
+</head>
+<body>
+    <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+    <header class="topo">
+        <p class="marca">Ponto Facial</p>
+        <p class="local">Desenvolvimento: gravação do ensaio</p>
+    </header>
+
+    <main id="conteudo">
+        <h1>Gravar provas de vida</h1>
+        <p>Cada prova é a de verdade, com o reconhecedor e o critério da API. A pasta da gravação recebe:</p>
+        <ul>
+            <li>os quadros que o servidor recebeu e o tempo de cada um;</li>
+            <li>o desafio;</li>
+            <li>a condição;</li>
+            <li>o resultado.</li>
+        </ul>
+        <p>Depois, a ferramenta de ensaio refaz as provas e mede a falsa rejeição. A pasta fica fora do repositório, e nada sai desta máquina.</p>
+
+        <section id="desligada" class="cartao" aria-labelledby="titulo-desligada" hidden>
+            <h2 id="titulo-desligada">A gravação está desligada</h2>
+            <p id="desligada-motivo"></p>
+        </section>
+
+        <section id="gravacao" class="cartao" aria-labelledby="titulo-gravacao" hidden>
+            <h2 id="titulo-gravacao">Nova prova</h2>
+            <p id="situacao" aria-live="polite"></p>
+            <form id="form-gravar">
+                <label for="condicao">Condição desta prova</label>
+                <input id="condicao" list="condicoes" maxlength="100" autocomplete="off" aria-describedby="condicao-ajuda">
+                <datalist id="condicoes">
+                    <option value="luz de frente, sem óculos"></option>
+                    <option value="luz de frente, com óculos"></option>
+                    <option value="contraluz, sem óculos"></option>
+                    <option value="contraluz, com óculos"></option>
+                    <option value="pouca luz"></option>
+                </datalist>
+                <p id="condicao-ajuda" class="ajuda">Ela vai para o relatório, para ver em que condição a prova recusa mais. Siga a tela no ritmo dela: vire devagar e volte.</p>
+                <div class="escolhas">
+                    <button type="submit" id="gravar" class="principal">Gravar uma prova</button>
+                </div>
+            </form>
+
+            <div id="camera-area" hidden>
+                <div class="camera">
+                    <video id="video" autoplay muted playsinline aria-hidden="true"></video>
+                    <div id="seta" class="seta" aria-hidden="true"></div>
+                </div>
+                <p id="instrucao" class="instrucao" aria-live="polite"></p>
+                <p id="aviso" class="aviso" aria-live="polite"></p>
+                <div class="escolhas">
+                    <button type="button" id="cancelar" class="secundario">Cancelar e descartar esta prova</button>
+                </div>
+            </div>
+
+            <p id="ultima" class="sucesso" aria-live="polite"></p>
+            <p id="erro" class="erro" aria-live="assertive"></p>
+        </section>
+
+        <section class="cartao" aria-labelledby="titulo-resultados">
+            <h2 id="titulo-resultados">Provas desta página</h2>
+            <ol id="resultados" class="lista" aria-labelledby="titulo-resultados"></ol>
+            <p id="sem-resultados" class="ajuda">Nenhuma ainda.</p>
+        </section>
+    </main>
+</body>
+</html>

@@ -48,10 +48,11 @@ public class ApiDeTestes : IAsyncLifetime
     }
 
     /// <param name="cameraDeTeste">Falso, a prova de vida usa o reconhecedor de verdade, com os modelos ONNX.</param>
-    protected ApiDeTestes(BancoDeTestes banco, bool cameraDeTeste)
+    /// <param name="pastaDasGravacoes">Onde a gravação do ensaio grava as provas; nada, e ela fica desligada (ADR-0022).</param>
+    protected ApiDeTestes(BancoDeTestes banco, bool cameraDeTeste, string? pastaDasGravacoes = null)
     {
         _banco = banco;
-        _fabrica = new Fabrica(this, cameraDeTeste);
+        _fabrica = new Fabrica(this, cameraDeTeste, pastaDasGravacoes);
     }
 
     public RelogioDeTeste Relogio { get; } = new(new DateTimeOffset(2026, 11, 23, 6, 0, 0, TimeSpan.FromHours(-3)));
@@ -137,7 +138,7 @@ public class ApiDeTestes : IAsyncLifetime
         return opcoes;
     }
 
-    private sealed class Fabrica(ApiDeTestes api, bool cameraDeTeste) : WebApplicationFactory<Program>
+    private sealed class Fabrica(ApiDeTestes api, bool cameraDeTeste, string? pastaDasGravacoes) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -146,6 +147,11 @@ public class ApiDeTestes : IAsyncLifetime
             builder.UseEnvironment("Development");
             builder.UseSetting("Banco:Conexao", conexao.ConnectionString);
             builder.UseSetting("Autenticacao:Chave", Convert.ToBase64String(ChaveDosTokens));
+
+            if (pastaDasGravacoes is not null)
+            {
+                builder.UseSetting("Desenvolvimento:PastaDasGravacoes", pastaDasGravacoes);
+            }
             builder.ConfigureTestServices(servicos =>
             {
                 // A hora acertada pelo teste chega à API pelo contexto de execução.

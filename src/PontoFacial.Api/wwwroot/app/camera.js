@@ -54,6 +54,7 @@ export class ProvaDeVida {
     #api;
     #video;
     #aoMudar;
+    #abertura;
     #canvas = document.createElement("canvas");
     #fila = [];
     #enviando = false;
@@ -65,15 +66,17 @@ export class ProvaDeVida {
     /** O que a API disse por último. */
     estado = null;
 
-    constructor(api, video, aoMudar) {
+    /** A abertura é a rota que abre a prova: a do ponto, ou, em desenvolvimento, a da gravação do ensaio. */
+    constructor(api, video, aoMudar, abertura = "/api/provas-de-vida") {
         this.#api = api;
         this.#video = video;
         this.#aoMudar = aoMudar;
+        this.#abertura = abertura;
     }
 
     /** Abre a prova e manda os quadros até ela terminar; devolve o resultado: o estado final, o erro, ou que foi cancelada. */
     async fazer(pedido) {
-        this.estado = await this.#api.post("/api/provas-de-vida", pedido);
+        this.estado = await this.#api.post(this.#abertura, pedido);
         this.#inicio = performance.now();
         this.#ativa = true;
         this.#aoMudar(this.estado);
@@ -94,7 +97,7 @@ export class ProvaDeVida {
         this.#parar();
 
         try {
-            await this.#api.apagar(`/api/provas-de-vida/${this.estado.id}`);
+            await this.#api.apagar(`${this.#abertura}/${this.estado.id}`);
         } catch {
             // A prova vence sozinha no servidor.
         }

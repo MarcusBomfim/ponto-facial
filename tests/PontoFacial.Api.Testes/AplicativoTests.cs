@@ -21,6 +21,8 @@ public sealed partial class AplicativoTests(ApiDeTestes api) : IClassFixture<Api
     [InlineData("/", "text/html")]
     [InlineData("/quiosque/", "text/html")]
     [InlineData("/meu-ponto/", "text/html")]
+    [InlineData("/gravar/", "text/html")]
+    [InlineData("/app/gravar.js", "text/javascript")]
     [InlineData("/app/quiosque.js", "text/javascript")]
     [InlineData("/app/meu-ponto.js", "text/javascript")]
     [InlineData("/app/camera.js", "text/javascript")]
@@ -55,7 +57,7 @@ public sealed partial class AplicativoTests(ApiDeTestes api) : IClassFixture<Api
         var raiz = api.Servicos.GetRequiredService<IWebHostEnvironment>().WebRootPath;
         var paginas = Directory.GetFiles(raiz, "*.html", SearchOption.AllDirectories);
 
-        Assert.Equal(3, paginas.Length);
+        Assert.Equal(4, paginas.Length);
 
         foreach (var pagina in paginas)
         {

@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 
 /*
  * Onde a pilha dos testes de ponta a ponta roda: a API do ensaio, que o
@@ -18,3 +19,9 @@ export const Banco =
 
 /** O vídeo do retrato da NASA que a câmera falsa do Chrome mostra, baixado da API do ensaio na preparação. */
 export const VideoDoRetrato = resolve(import.meta.dirname, '..', '.estado', 'retrato.y4m');
+
+/**
+ * Onde a página de gravação grava as provas nos testes: na pasta temporária
+ * do sistema, porque a API recusa pasta dentro do repositório (ADR-0022).
+ */
+export const PastaDasGravacoes = join(tmpdir(), 'ponto-facial-e2e-gravacoes');

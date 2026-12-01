@@ -17,7 +17,7 @@ internal sealed record DadosDoRelatorio(
     AvaliacaoDoEnsaio Avaliacao,
     IReadOnlyDictionary<EspecieDeAtaque, ProvaDeVida[]> Resultados,
     IReadOnlyDictionary<EspecieDeAtaque, int> NaoComecaram,
-    IReadOnlyList<(string Nome, ProvaDeVida? Resultado)> Genuinas);
+    IReadOnlyList<SessaoRefeita> Genuinas);
 
 /// <summary>O relatório do ensaio em Markdown, com as taxas da ISO/IEC 30107-3 e números como se escreve no Brasil.</summary>
 internal static class Relatorio
@@ -110,17 +110,17 @@ internal static class Relatorio
         {
             Linha($"{dados.Genuinas.Count:N0} sessões gravadas com gente de verdade. BPCER de {Taxa(bpcer)} ({bpcer.Erros:N0} de {bpcer.Total:N0}), com intervalo de 95% de {Intervalo(bpcer)}.");
             Linha();
-            Linha($"| Sessão | Resultado | Menor relevo |");
-            Linha($"|---|---|--:|");
+            Linha($"| Sessão | Condição | Resultado | Menor relevo |");
+            Linha($"|---|---|---|--:|");
 
-            foreach (var (nome, resultado) in dados.Genuinas)
+            foreach (var (nome, condicao, resultado) in dados.Genuinas)
             {
                 var situacao = resultado is null ? "não começou" : resultado.MenorRelevo is { } relevo && (resultado.Aprovada || resultado.Motivo == MotivoDaRecusa.SemRelevo)
                     ? (criterio.Aceita(relevo) ? "aceita" : "recusada sem relevo")
                     : $"recusada: {resultado.Motivo}";
                 var relevoMedido = resultado?.MenorRelevo is { } valor ? valor.ToString("0.000", PtBr) : "—";
 
-                Linha($"| {nome} | {situacao} | {relevoMedido} |");
+                Linha($"| {nome} | {condicao ?? "—"} | {situacao} | {relevoMedido} |");
             }
         }
         else
@@ -146,8 +146,8 @@ internal static class Relatorio
         return texto.ToString();
     }
 
-    private static string Taxa(TaxaDeErro taxa) => taxa.Valor.ToString("0.00%", PtBr);
+    internal static string Taxa(TaxaDeErro taxa) => taxa.Valor.ToString("0.00%", PtBr);
 
-    private static string Intervalo(TaxaDeErro taxa) =>
+    internal static string Intervalo(TaxaDeErro taxa) =>
         string.Create(PtBr, $"{taxa.Inferior:0.00%} a {taxa.Superior:0.00%}");
 }

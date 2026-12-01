@@ -45,10 +45,14 @@ export function lerClaims(token) {
     }
 }
 
-/** A API, em nome do token dado. */
+/** A API, em nome do token dado; sem token, só as rotas abertas, como as de desenvolvimento. */
 export function criarApi(token) {
     async function pedir(metodo, caminho, corpo, formulario) {
-        const cabecalhos = { Authorization: `Bearer ${token}`, Accept: "application/json, application/problem+json, application/pdf" };
+        const cabecalhos = { Accept: "application/json, application/problem+json, application/pdf" };
+
+        if (token) {
+            cabecalhos.Authorization = `Bearer ${token}`;
+        }
         let body;
 
         if (formulario) {

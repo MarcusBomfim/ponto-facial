@@ -163,7 +163,7 @@ O critério foi medido com a ferramenta [`PontoFacial.EnsaioDaProvaDeVida`](tool
 
 Para APCER de até 1% na pior espécie, como a ISO/IEC 30107-3 manda medir, o relevo mínimo é **0,157**. A foto enrolada na diagonal é o ponto fraco, registrado na ADR-0009. Uma gravação de vídeo acerta o sorteio uma vez em 56.
 
-**A falsa rejeição não foi medida.** Medi-la pede gente de verdade fazendo o desafio diante de uma câmera, e as bases públicas de vídeo com o rosto virando são só de pesquisa ou não têm o movimento. A ferramenta mede com sessões gravadas, e a medida com o pessoal de uma empresa fica para a Parte 8. Até lá, o código pessoal está sempre disponível. O [relatório](docs/ensaio/prova-de-vida-lfw.md) traz cada espécie, onde cada ataque parou e o que o ensaio não mede: a luz, as máscaras e os rostos injetados no lugar da câmera (ADR-0008).
+**A falsa rejeição ainda não foi medida.** Medi-la pede gente de verdade fazendo o desafio diante de uma câmera, e as bases públicas de vídeo com o rosto virando são só de pesquisa ou não têm o movimento. Para isso, o aplicativo tem uma página de gravação, só em desenvolvimento (ADR-0022). Ela grava as provas de vida de verdade, com os quadros que o servidor recebeu, numa pasta fora do repositório, e a ferramenta de ensaio as refaz e conta as recusadas. A medida com o pessoal de uma empresa fica para a Parte 8. Até lá, o código pessoal está sempre disponível. O [relatório](docs/ensaio/prova-de-vida-lfw.md) traz cada espécie, onde cada ataque parou e o que o ensaio não mede: a luz, as máscaras e os rostos injetados no lugar da câmera (ADR-0008).
 
 ### A jornada
 
@@ -395,6 +395,7 @@ As decisões de projeto estão registradas em [`docs/adr`](docs/adr):
 - [ADR-0019 — O rosto identifica na hora em que a marcação entra na fila, e o cadastro do rosto vem de provas de vida](docs/adr/0019-o-rosto-identifica-na-hora-da-fila-e-o-cadastro-vem-de-provas-de-vida.md)
 - [ADR-0020 — O aplicativo é uma página web sem build, a prova de vida roda no servidor, e o quiosque é um papel do token](docs/adr/0020-aplicativo-web-e-prova-de-vida-no-servidor.md)
 - [ADR-0021 — O aplicativo segue as WCAG 2.2 até o nível AA, conferidas no navegador, e o código pessoal é a saída de quem não faz a prova](docs/adr/0021-acessibilidade-do-aplicativo.md)
+- [ADR-0022 — A falsa rejeição se mede com provas gravadas pelo próprio aplicativo, só em desenvolvimento e fora do repositório](docs/adr/0022-falsa-rejeicao-com-provas-gravadas-pelo-aplicativo.md)
 
 ## Como rodar
 
@@ -458,6 +459,18 @@ Para ensaiar a prova de vida com as fotos da mesma base, e com sessões gravadas
 
 ```powershell
 dotnet run --project tools/PontoFacial.EnsaioDaProvaDeVida -c Release -- <pasta da base> docs/ensaio/relatorio.md --genuinas <pasta das sessões>
+```
+
+Para gravar as provas de vida de gente de verdade, suba a API em desenvolvimento com uma pasta fora do repositório e abra http://localhost:5390/gravar/. A gravação não usa o banco:
+
+```powershell
+dotnet run --project src/PontoFacial.Api -- --Desenvolvimento:PastaDasGravacoes "C:\gravacoes-ponto-facial"
+```
+
+Para medir a falsa rejeição só com as sessões gravadas, pelo critério em uso, sem o ensaio de ataques:
+
+```powershell
+dotnet run --project tools/PontoFacial.EnsaioDaProvaDeVida -c Release -- --so-genuinas "C:\gravacoes-ponto-facial" docs/ensaio/falsa-rejeicao.md
 ```
 
 ## Roteiro
