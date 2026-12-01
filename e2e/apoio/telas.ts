@@ -25,13 +25,24 @@ export async function semProblemasDeAcessibilidade(page: Page): Promise<void> {
   expect(problemas).toEqual([]);
 }
 
-/** Nada vaza para os lados: sem rolar de lado, mesmo numa tela de 320 pixels (WCAG 1.4.10). */
+/**
+ * Nada vaza para os lados: sem rolar de lado, mesmo numa tela de 320 pixels
+ * (WCAG 1.4.10). O texto de cada botão cabe no botão: a fonte do Linux é mais
+ * larga que a do Windows, e o texto que vaza do botão aqui vaza da tela lá.
+ */
 export async function semRolagemDeLado(page: Page): Promise<void> {
   const larguras = await page.evaluate(() => ({
     pagina: document.documentElement.scrollWidth,
     tela: document.documentElement.clientWidth,
+    vazados: [...document.querySelectorAll<HTMLElement>('button, a.botao')]
+      .filter((elemento) => elemento.checkVisibility() && elemento.scrollWidth > elemento.clientWidth)
+      .map(
+        (elemento) =>
+          `${elemento.textContent.trim()}: ${elemento.scrollWidth}px em ${elemento.clientWidth}px`,
+      ),
   }));
 
+  expect(larguras.vazados).toEqual([]);
   expect(larguras.pagina).toBeLessThanOrEqual(larguras.tela);
 }
 

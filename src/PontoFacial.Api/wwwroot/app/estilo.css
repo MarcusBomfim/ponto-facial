@@ -304,6 +304,21 @@ button:disabled {
     border-color: var(--marca);
 }
 
+/*
+ * Na tela estreita, a palavra da tecla de confirmar não cabe num terço da
+ * largura, e a fonte de cada sistema tem outra largura: o zero ocupa duas
+ * colunas, e a tecla de confirmar, uma linha inteira.
+ */
+@media (max-width: 30rem) {
+    .teclado .tecla:nth-last-child(2) {
+        grid-column: span 2;
+    }
+
+    .teclado .tecla.confirmar {
+        grid-column: 1 / -1;
+    }
+}
+
 .camera {
     position: relative;
     width: 100%;
