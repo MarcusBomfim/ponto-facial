@@ -56,16 +56,18 @@ public sealed class ProvaDeVidaPelaApiTests(ApiDeTestes api) : IClassFixture<Api
     public async Task A_hora_da_marcacao_pelo_rosto_e_a_da_fila_e_nao_a_do_ultimo_quadro()
     {
         /*
-         * A prova abre às 7h59m54s, e cada quadro chega 2,9 segundos depois
-         * de tirado, dentro do atraso aceito. A cabeça de teste faz a prova
-         * em uns 4 segundos: o último quadro é das 7h59, e a fila já está nas
-         * 8h. A marcação é das 8h (ADR-0019).
+         * A prova abre às 7h59m53,5s. A cabeça faz os três movimentos — de 2
+         * a 6 segundos, conforme o desafio sorteado — e volta de frente, mas
+         * o teste segura o rosto do fim até o quadro das 7h59m59,9s. Esse
+         * quadro chega às 8h00m00,3s: o último quadro é das 7h59, a fila já
+         * está nas 8h, e a marcação é das 8h (ADR-0019).
          */
         var cenario = await Cenario.Montar(api, RelogioDeTeste.Acertar);
         await ProvasNaApi.CadastrarOJoao(cenario);
-        CamerasDeTeste.Diante(DianteDaCamera.Joao);
-        var inicio = Exemplos.Em(23, 7, 59, 54);
-        var atraso = TimeSpan.FromSeconds(2.9);
+        var fim = new FimSegurado();
+        CamerasDeTeste.Diante(DianteDaCamera.Joao with { Fim = fim });
+        var inicio = Exemplos.Em(23, 7, 59, 53) + TimeSpan.FromMilliseconds(500);
+        var ultimoQuadro = Exemplos.Em(23, 7, 59, 59) + TimeSpan.FromMilliseconds(900);
 
         RelogioDeTeste.Acertar(inicio);
         var estado = await (await cenario.Joao.PostAsJsonAsync("/api/provas-de-vida", new { finalidade = "Marcacao", estabelecimento = cenario.Obra, coletor = "Navegador" }, Cancelamento)).Ler<JsonElement>();
@@ -75,12 +77,16 @@ public sealed class ProvaDeVidaPelaApiTests(ApiDeTestes api) : IClassFixture<Api
         while (estado.GetProperty("situacao").GetString() == "EmAndamento")
         {
             em += 100;
-            RelogioDeTeste.Acertar(inicio + TimeSpan.FromMilliseconds(em) + atraso);
+            var tirado = inicio + TimeSpan.FromMilliseconds(em);
+            Assert.True(tirado <= ultimoQuadro, "Os movimentos não terminaram antes das 7h59m59,9s.");
+
+            fim.Liberado = tirado == ultimoQuadro;
+            RelogioDeTeste.Acertar(fim.Liberado ? ultimoQuadro + TimeSpan.FromMilliseconds(400) : tirado + TimeSpan.FromMilliseconds(40));
             estado = await (await cenario.Joao.PostAsync(quadros, ProvasNaApi.Formulario([em]), Cancelamento)).Ler<JsonElement>();
         }
 
         // O último quadro foi tirado antes das 8h, e chegou depois delas.
-        Assert.InRange(em, 3200, 5900);
+        Assert.Equal(ultimoQuadro, inicio + TimeSpan.FromMilliseconds(em));
         Assert.Equal("Concluida", estado.GetProperty("situacao").GetString());
         Assert.Equal("2026-11-23T08:00-03:00", estado.GetProperty("marcacao").GetProperty("marcadaEm").GetString());
     }

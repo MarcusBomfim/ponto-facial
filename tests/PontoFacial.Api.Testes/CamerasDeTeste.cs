@@ -7,11 +7,18 @@ using PontoFacial.Rosto;
 
 namespace PontoFacial.Api.Testes;
 
+/// <summary>O fim da prova, segurado pelo teste: a cabeça volta de frente, mas só dá o rosto do fim quando o teste libera.</summary>
+internal sealed class FimSegurado
+{
+    public bool Liberado { get; set; }
+}
+
 /// <summary>Quem está diante da câmera de teste.</summary>
 /// <param name="Rosto">O vetor que o reconhecedor tiraria do rosto.</param>
 /// <param name="Foto">Uma foto plana no lugar da cabeça: gira como ela, mas o nariz desenhado não sai do plano.</param>
 /// <param name="Parado">Não mexe, como um retrato parado.</param>
-internal sealed record DianteDaCamera(ModeloFacial Rosto, bool Foto = false, bool Parado = false)
+/// <param name="Fim">Se dado, o quadro que termina a prova só vem quando o teste o libera.</param>
+internal sealed record DianteDaCamera(ModeloFacial Rosto, bool Foto = false, bool Parado = false, FimSegurado? Fim = null)
 {
     public static DianteDaCamera Joao { get; } = new(Rostos.JoaoNaPortaria);
 
@@ -88,7 +95,8 @@ internal sealed class CamerasDeTeste : IFabricaDeProvas
             }
 
             var (giro, inclinacao) = Cenas.Obedecendo(_rumo);
-            _sessao.Registrar(new QuadroDaCamera(em, Cenas.Ver(pontos, giro * _fracao, inclinacao * _fracao), _sessao.PedeModelo ? quem.Rosto : null));
+            var terminar = _sessao.PedeModelo && (quem.Fim?.Liberado ?? true);
+            _sessao.Registrar(new QuadroDaCamera(em, Cenas.Ver(pontos, giro * _fracao, inclinacao * _fracao), terminar ? quem.Rosto : null));
 
             return true;
         }
