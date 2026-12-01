@@ -24,6 +24,7 @@ internal static class BiometriaRotas
         biometria.MapGet("/autorizacao", Autorizacao);
         biometria.MapPost("/autorizacao", Conceder);
         biometria.MapDelete("/autorizacao", Revogar);
+        biometria.MapGet(string.Empty, Situacao);
 
         app.MapDelete("/api/trabalhadores/{cpf}/biometria", Desligar).WithTags("Biometria").RequireAuthorization(Autenticacao.SoRh);
     }
@@ -37,6 +38,23 @@ internal static class BiometriaRotas
         return vigente is null
             ? throw new NaoEncontrado("Você não tem autorização biométrica vigente: a marcação é pelo código pessoal.")
             : TypedResults.Ok(new AutorizacaoMostrada(vigente.Termo.Versao, vigente.Termo.Hash, Comum.NaHora(vigente.ConcedidaEm)));
+    }
+
+    /// <summary>
+    /// A biometria do trabalhador de uma vez, para a tela: a autorização
+    /// vigente e o rosto cadastrado, cada um nulo se não há. O cadastro em si
+    /// é pela prova de vida, duas vezes (<see cref="ProvaDeVidaRotas"/>), e o
+    /// modelo do rosto não sai da API.
+    /// </summary>
+    private static async Task<IResult> Situacao(ClaimsPrincipal usuario, BancoDoPonto banco, IChaveMestra chaveMestra, CancellationToken cancelamento)
+    {
+        var biometria = banco.Empresa(usuario).Biometria(chaveMestra);
+        var vigente = await biometria.Autorizacoes.Vigente(usuario.Cpf(), cancelamento);
+        var cadastro = vigente is null ? null : await biometria.Cadastros.Obter(usuario.Cpf(), cancelamento);
+
+        return TypedResults.Ok(new SituacaoDaBiometria(
+            vigente is null ? null : new AutorizacaoMostrada(vigente.Termo.Versao, vigente.Termo.Hash, Comum.NaHora(vigente.ConcedidaEm)),
+            cadastro is null ? null : new CadastroFeito(Comum.NaHora(cadastro.CadastradoEm))));
     }
 
     /// <summary>
@@ -83,6 +101,10 @@ internal sealed record TermoMostrado(string Versao, string Texto, string Hash, s
 internal sealed record PedidoDeAutorizacao(string HashDoTermo);
 
 internal sealed record AutorizacaoMostrada(string VersaoDoTermo, string HashDoTermo, string ConcedidaEm);
+
+/// <param name="Autorizacao">A autorização vigente; nula se o trabalhador não autorizou, ou revogou.</param>
+/// <param name="Cadastro">O rosto cadastrado; nulo se não há.</param>
+internal sealed record SituacaoDaBiometria(AutorizacaoMostrada? Autorizacao, CadastroFeito? Cadastro);
 
 /// <summary>A autorização acabou; os modelos do rosto apagados com ela.</summary>
 internal sealed record Encerramento(int ModelosApagados);

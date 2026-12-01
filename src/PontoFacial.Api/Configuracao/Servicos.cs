@@ -4,12 +4,15 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Npgsql;
+using PontoFacial.Api.Vivacidade;
 using PontoFacial.Assinaturas;
 using PontoFacial.Dominio.Arquivos;
 using PontoFacial.Dominio.Biometria;
 using PontoFacial.Dominio.Documentos;
 using PontoFacial.Persistencia;
 using PontoFacial.Persistencia.Biometria;
+using PontoFacial.Persistencia.Cadastro;
+using PontoFacial.Rosto;
 
 namespace PontoFacial.Api.Configuracao;
 
@@ -41,6 +44,14 @@ internal static class Servicos
         servicos.AddSingleton(provedor => Certificado(configuracao, ambiente, provedor.GetRequiredService<ILoggerFactory>().CreateLogger("PontoFacial.Api.Assinatura")));
         servicos.AddSingleton<IChaveMestra>(_ => ChaveMestra(configuracao, ambiente));
         servicos.AddSingleton(_ => PoliticaConfigurada(configuracao));
+        servicos.AddSingleton(_ => Pimenta(configuracao, ambiente));
+
+        // O rosto (Partes 2 e 3): os modelos carregam uma vez, no primeiro
+        // uso, e servem a todas as provas; o ONNX Runtime roda em paralelo.
+        servicos.AddSingleton(_ => new ReconhecedorFacial(ReconhecedorFacial.PastaPadrao));
+        servicos.AddSingleton(LimiaresCalibrados.SFaceNaLfw);
+        servicos.AddSingleton<IFabricaDeProvas>(provedor => new ProvasPeloReconhecedor(provedor.GetRequiredService<ReconhecedorFacial>(), LimiaresCalibrados.ProvaDeVidaNaLfw));
+        servicos.AddSingleton<ProvasEmAndamento>();
 
         return servicos;
     }
@@ -109,6 +120,19 @@ internal static class Servicos
         return ambiente.IsDevelopment()
             ? new ChaveMestraLocal("desenvolvimento", ChaveDeDesenvolvimento("chave-mestra"))
             : throw new InvalidOperationException("Falta ChaveMestra:Base64: a chave que embrulha as chaves das empresas (ADR-0014).");
+    }
+
+    /// <summary>A pimenta do código pessoal, que fica fora do banco como a chave mestra (ADR-0018).</summary>
+    private static PimentaDoCodigo Pimenta(IConfiguration configuracao, IHostEnvironment ambiente)
+    {
+        if (configuracao["CodigoPessoal:Pimenta"] is { Length: > 0 } base64)
+        {
+            return PimentaDoCodigo.DeBase64(base64);
+        }
+
+        return ambiente.IsDevelopment()
+            ? new PimentaDoCodigo(ChaveDeDesenvolvimento("pimenta-do-codigo"))
+            : throw new InvalidOperationException("Falta CodigoPessoal:Pimenta: o segredo que tempera o código pessoal antes do hash (ADR-0018).");
     }
 
     /// <summary>A política de assinatura da ICP-Brasil, se a instalação a configurou: o OID e o hash publicados.</summary>

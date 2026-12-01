@@ -54,7 +54,32 @@ Nada foi gravado.
 
 A API recusa o pedido em vez de devolver o dado, e o registro do log tem o nível crítico. É caso de auditoria, e não de repetir o pedido.
 
+## nao-identificado
+
+**422.** O quiosque não identificou o trabalhador pelo CPF e pelo código pessoal. A mensagem é a mesma para todos estes casos:
+
+- o código errado;
+- o CPF sem código;
+- o CPF de quem não trabalha na empresa.
+
+Assim, o quiosque não serve para descobrir quem tem código (ADR-0018). Nada foi gravado, e o erro conta para o bloqueio.
+
+Na prova de vida, a falha de identificação não é um problema: a prova termina com a situação `Recusada` e a mensagem na resposta de 200. No quiosque, a mensagem também é uma só.
+
+## codigo-bloqueado
+
+**429.** O código pessoal deste CPF errou cinco vezes seguidas e está bloqueado por 15 minutos. O cabeçalho `Retry-After` diz quantos segundos faltam, e a mensagem diz até que horas, na hora do estabelecimento. Durante o bloqueio, nem o código certo é aceito. O trabalhador pode marcar pelo rosto ou trocar o código no aplicativo, o que acaba com o bloqueio.
+
+## muitas-provas-de-vida
+
+**503.** Há provas de vida demais ao mesmo tempo no servidor: 64. Cada uma ocupa processador enquanto dura. O cabeçalho `Retry-After` pede 5 segundos. Enquanto isso, o código pessoal continua valendo.
+
 ## Sem corpo de problema
 
 - **401:** o pedido veio sem token, ou com um token que não confere: outra chave, outro emissor, vencido.
-- **403:** o token é válido, mas o papel não tem acesso à rota, como o trabalhador pedindo o AFD; ou o token não traz uma empresa e um CPF que conferem.
+- **403:** o token é válido, mas o papel não tem acesso à rota. Exemplos:
+  - o trabalhador pedindo o AFD;
+  - o quiosque pedindo o ponto de alguém;
+  - o token que não traz uma empresa e um CPF que conferem;
+  - o token do quiosque sem o estabelecimento ou o aparelho, ou com um CPF.
+- **415:** os quadros da prova de vida não vieram em `multipart/form-data`.

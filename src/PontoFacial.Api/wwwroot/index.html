@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ponto Facial</title>
+    <meta name="description" content="Ponto eletrônico com reconhecimento facial, dentro da Portaria 671 e da LGPD.">
+    <meta name="theme-color" content="#0b4f3a">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/app/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/app/estilo.css">
+    <script type="module" src="/app/inicio.js"></script>
+</head>
+<body>
+    <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+    <header class="topo">
+        <p class="marca">Ponto Facial</p>
+    </header>
+
+    <main id="conteudo">
+        <h1>Ponto Facial</h1>
+        <p>O ponto eletrônico pelo rosto, com a prova de vida, ou pelo código pessoal. A biometria é opcional, e a marcação vale o mesmo pelos dois meios.</p>
+
+        <nav aria-label="Aplicativos" class="escolhas">
+            <a class="principal botao" href="/quiosque/">Quiosque da portaria</a>
+            <a class="principal botao" href="/meu-ponto/">Meu ponto, no celular</a>
+        </nav>
+
+        <section id="desenvolvimento" class="cartao" aria-labelledby="titulo-desenvolvimento" hidden>
+            <h2 id="titulo-desenvolvimento">Desenvolvimento</h2>
+            <p>Esta API está no ambiente Development. A obra de exemplo cria uma construtora nova, com a obra de Santos, o João e a Maria incluídos no registro, e guarda neste navegador os acessos que o provedor de identidade daria.</p>
+            <div class="escolhas">
+                <button type="button" id="montar-obra" class="principal">Montar a obra de exemplo</button>
+            </div>
+            <div id="obra-montada" hidden>
+                <p class="sucesso" aria-live="polite" id="obra-resultado"></p>
+                <div class="escolhas">
+                    <button type="button" class="secundario" data-entrar="joao">Abrir o Meu ponto como João</button>
+                    <button type="button" class="secundario" data-entrar="maria">Abrir o Meu ponto como Maria</button>
+                </div>
+            </div>
+            <p id="obra-erro" class="erro" aria-live="assertive"></p>
+        </section>
+    </main>
+</body>
+</html>

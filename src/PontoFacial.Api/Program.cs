@@ -1,6 +1,5 @@
 using Npgsql;
 using PontoFacial.Api.Configuracao;
-using PontoFacial.Api.Rotas;
 using PontoFacial.Persistencia.Migracoes;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,19 +18,7 @@ if (args.Contains("--migrar"))
     return;
 }
 
-app.UseExceptionHandler();
-app.UseStatusCodePages();
-app.UseAuthentication();
-app.UseAuthorization();
-
-app.MapOpenApi();
-app.MapCadastro();
-app.MapRegistro();
-app.MapMarcacoes();
-app.MapTratamento();
-app.MapEspelho();
-app.MapArquivos();
-app.MapBiometria();
+app.UsarPontoFacial();
 
 await app.RunAsync();
 

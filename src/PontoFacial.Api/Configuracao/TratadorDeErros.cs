@@ -23,12 +23,24 @@ internal sealed class TratadorDeErros(IProblemDetailsService problemas, ILogger<
             JaExiste => (StatusCodes.Status409Conflict, "ja-existe", "Já existe."),
             ConteudoAdulterado => (StatusCodes.Status500InternalServerError, "conteudo-adulterado", "O que está no banco não é o que o sistema gravou."),
             BadHttpRequestException => (StatusCodes.Status400BadRequest, "pedido-invalido", "O pedido não está no formato da API."),
+            NaoIdentificado => (StatusCodes.Status422UnprocessableEntity, "nao-identificado", "O coletor não identificou o trabalhador."),
+            CodigoBloqueado => (StatusCodes.Status429TooManyRequests, "codigo-bloqueado", "O código pessoal está bloqueado por erros seguidos."),
+            MuitasProvasAoMesmoTempo => (StatusCodes.Status503ServiceUnavailable, "muitas-provas-de-vida", "Há provas de vida demais ao mesmo tempo."),
             _ => (0, string.Empty, string.Empty),
         };
 
         if (status == 0)
         {
             return false;
+        }
+
+        if (erro is CodigoBloqueado bloqueado)
+        {
+            contexto.Response.Headers.RetryAfter = ((int)Math.Ceiling(bloqueado.Falta.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (erro is MuitasProvasAoMesmoTempo)
+        {
+            contexto.Response.Headers.RetryAfter = "5";
         }
 
         if (erro is ConteudoAdulterado)

@@ -12,6 +12,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using PontoFacial.Api.Configuracao;
+using PontoFacial.Api.Vivacidade;
 using PontoFacial.Dominio.Documentos;
 using PontoFacial.Persistencia.Testes;
 
@@ -27,7 +28,7 @@ namespace PontoFacial.Api.Testes;
 /// com os testes em paralelo, subir na primeira requisição criaria dois hosts
 /// (lição do crm-obras).
 /// </remarks>
-public sealed class ApiDeTestes : IAsyncLifetime
+public class ApiDeTestes : IAsyncLifetime
 {
     public const string Emissor = "ponto-facial";
 
@@ -40,10 +41,17 @@ public sealed class ApiDeTestes : IAsyncLifetime
 
     private readonly Fabrica _fabrica;
 
+    /// <summary>A API com a câmera de teste no lugar do reconhecedor (<see cref="CamerasDeTeste"/>).</summary>
     public ApiDeTestes(BancoDeTestes banco)
+        : this(banco, cameraDeTeste: true)
+    {
+    }
+
+    /// <param name="cameraDeTeste">Falso, a prova de vida usa o reconhecedor de verdade, com os modelos ONNX.</param>
+    protected ApiDeTestes(BancoDeTestes banco, bool cameraDeTeste)
     {
         _banco = banco;
-        _fabrica = new Fabrica(this);
+        _fabrica = new Fabrica(this, cameraDeTeste);
     }
 
     public RelogioDeTeste Relogio { get; } = new(new DateTimeOffset(2026, 11, 23, 6, 0, 0, TimeSpan.FromHours(-3)));
@@ -66,7 +74,11 @@ public sealed class ApiDeTestes : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    public async ValueTask DisposeAsync() => await _fabrica.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await _fabrica.DisposeAsync();
+        GC.SuppressFinalize(this);
+    }
 
     /// <summary>Um cliente com o token do papel, da empresa e do CPF dados.</summary>
     public HttpClient Cliente(string papel, Guid empresa, Cpf cpf) => ComToken(Token(papel, empresa.ToString(), cpf.Numero));
@@ -89,12 +101,22 @@ public sealed class ApiDeTestes : IAsyncLifetime
         return cliente;
     }
 
+    /// <summary>Um cliente com o token do quiosque: a empresa, o estabelecimento e o aparelho, sem CPF.</summary>
+    public HttpClient Quiosque(Guid empresa, Guid estabelecimento, string aparelho = "tablet-da-portaria") =>
+        ComToken(TokenDe(new Claim("empresa", empresa.ToString()), new Claim("estabelecimento", estabelecimento.ToString()), new Claim("sub", aparelho), new Claim("role", "quiosque")));
+
     public static string Token(string papel, string empresa, string cpf, byte[]? chave = null) =>
+        TokenDe(chave, new Claim("empresa", empresa), new Claim("cpf", cpf), new Claim("role", papel));
+
+    /// <summary>Um token com as claims dadas, assinado com a chave dos testes.</summary>
+    public static string TokenDe(params Claim[] claims) => TokenDe(null, claims);
+
+    private static string TokenDe(byte[]? chave, params Claim[] claims) =>
         new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Emissor,
             Audience = Publico,
-            Subject = new ClaimsIdentity([new Claim("empresa", empresa), new Claim("cpf", cpf), new Claim("role", papel)]),
+            Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.AddMinutes(10),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(chave ?? ChaveDosTokens), SecurityAlgorithms.HmacSha256),
         });
@@ -115,7 +137,7 @@ public sealed class ApiDeTestes : IAsyncLifetime
         return opcoes;
     }
 
-    private sealed class Fabrica(ApiDeTestes api) : WebApplicationFactory<Program>
+    private sealed class Fabrica(ApiDeTestes api, bool cameraDeTeste) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -130,6 +152,11 @@ public sealed class ApiDeTestes : IAsyncLifetime
                 servicos.Configure<TestServerOptions>(opcoes => opcoes.PreserveExecutionContext = true);
                 servicos.AddSingleton<TimeProvider>(api.Relogio);
                 servicos.AddSingleton(api.Certificado);
+
+                if (cameraDeTeste)
+                {
+                    servicos.AddSingleton<IFabricaDeProvas, CamerasDeTeste>();
+                }
             });
         }
     }

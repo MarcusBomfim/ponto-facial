@@ -1,0 +1,460 @@
+/*
+ * O aplicativo do Ponto Facial (ADR-0020 e ADR-0021): letra grande, botões
+ * grandes, contraste alto, foco sempre à vista. O quiosque aumenta tudo:
+ * ele é usado de pé, com luva, com pressa, por quem não enxerga bem de perto.
+ */
+
+:root {
+    --fundo: #ffffff;
+    --superficie: #f2f4f1;
+    --texto: #111511;
+    --suave: #3d4540;
+    --borda: #5f6b63;
+    --marca: #0b4f3a;
+    --marca-texto: #ffffff;
+    --marca-forte: #073326;
+    --erro: #a1000f;
+    --erro-fundo: #fff0f0;
+    --ok: #0b5a2a;
+    --ok-fundo: #ebf7ee;
+    --foco: #1849b8;
+    --sombra: 0 1px 3px rgb(0 0 0 / 18%);
+
+    color-scheme: light dark;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    font-size: 112.5%;
+    line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --fundo: #101411;
+        --superficie: #1b211d;
+        --texto: #f1f4f1;
+        --suave: #c3ccc6;
+        --borda: #93a199;
+        --marca: #7fd8b0;
+        --marca-texto: #08140e;
+        --marca-forte: #a8ead0;
+        --erro: #ffb3b8;
+        --erro-fundo: #3a1416;
+        --ok: #9fe3b6;
+        --ok-fundo: #12301d;
+        --foco: #9dbbff;
+    }
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.so-leitor {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.pular {
+    position: absolute;
+    left: 1rem;
+    top: -10rem;
+    padding: 0.75rem 1rem;
+    background: var(--marca);
+    color: var(--marca-texto);
+    border-radius: 0.5rem;
+}
+
+.pular:focus {
+    top: 1rem;
+}
+
+:focus-visible {
+    outline: 4px solid var(--foco);
+    outline-offset: 3px;
+}
+
+a {
+    color: var(--marca);
+    text-underline-offset: 0.2em;
+}
+
+/* O link com cara de botão, para ir a outra página. */
+.botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 0.6rem;
+    border: 2px solid var(--marca);
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+}
+
+h1,
+h2 {
+    line-height: 1.2;
+    margin: 0 0 0.75rem;
+}
+
+h1 {
+    font-size: 1.9rem;
+}
+
+h2 {
+    font-size: 1.45rem;
+}
+
+h1:focus,
+h2:focus {
+    outline: none;
+}
+
+.topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--marca);
+    color: var(--marca-texto);
+}
+
+.topo p {
+    margin: 0;
+}
+
+.marca {
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+.local {
+    font-size: 0.95rem;
+}
+
+.relogio {
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 3rem;
+}
+
+.cartao {
+    background: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    margin-block: 1.25rem;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+}
+
+input,
+select,
+textarea {
+    font: inherit;
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border: 2px solid var(--borda);
+    border-radius: 0.5rem;
+    background: var(--fundo);
+    color: var(--texto);
+}
+
+input[inputmode="numeric"] {
+    font-size: 1.6rem;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+}
+
+button {
+    font: inherit;
+    font-weight: 600;
+    min-height: 3.25rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 0.6rem;
+    border: 2px solid var(--marca);
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.principal {
+    background: var(--marca);
+    color: var(--marca-texto);
+}
+
+.secundario {
+    background: var(--fundo);
+    color: var(--texto);
+    border-color: var(--borda);
+}
+
+.topo .secundario {
+    background: transparent;
+    color: var(--marca-texto);
+    border-color: var(--marca-texto);
+}
+
+.perigo {
+    background: var(--fundo);
+    color: var(--erro);
+    border-color: var(--erro);
+}
+
+.escolhas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block: 1rem;
+}
+
+.escolhas > button,
+.escolhas > .botao {
+    flex: 1 1 14rem;
+}
+
+.ajuda {
+    color: var(--suave);
+    margin-block: 0.5rem;
+}
+
+.erro:empty,
+.aviso:empty {
+    display: none;
+}
+
+.erro {
+    color: var(--erro);
+    background: var(--erro-fundo);
+    border-left: 6px solid var(--erro);
+    padding: 0.6rem 0.85rem;
+    font-weight: 600;
+}
+
+.sucesso {
+    color: var(--ok);
+    background: var(--ok-fundo);
+    border-left: 6px solid var(--ok);
+    padding: 0.6rem 0.85rem;
+    font-weight: 600;
+}
+
+.sucesso:empty {
+    display: none;
+}
+
+.mensagem {
+    font-size: 1.3rem;
+}
+
+/* Três colunas que encolhem com a tela: a de 320 pixels não rola de lado. */
+.teclado {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-block: 1rem;
+}
+
+.tecla {
+    min-width: 0;
+    padding: 0.4rem;
+    min-height: 4rem;
+    font-size: 1.7rem;
+    background: var(--fundo);
+    color: var(--texto);
+    border-color: var(--borda);
+}
+
+.tecla.confirmar {
+    font-size: 1.15rem;
+    background: var(--marca);
+    color: var(--marca-texto);
+    border-color: var(--marca);
+}
+
+.camera {
+    position: relative;
+    width: 100%;
+    max-width: 32rem;
+    margin: 0 auto 1rem;
+    aspect-ratio: 4 / 3;
+    background: #000;
+    border-radius: 1rem;
+    overflow: hidden;
+}
+
+/* O que a pessoa vê é o espelho, como num espelho de verdade; o que vai para o servidor, não. */
+.camera video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.seta {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 6rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 0 0.6rem #000, 0 0 0.2rem #000;
+    pointer-events: none;
+}
+
+.instrucao {
+    font-size: 1.6rem;
+    font-weight: 700;
+    text-align: center;
+    margin-block: 0.5rem;
+}
+
+.aviso {
+    font-size: 1.15rem;
+    text-align: center;
+    color: var(--erro);
+}
+
+.comprovante {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+    margin-block: 1rem;
+}
+
+.comprovante dt {
+    font-weight: 600;
+    color: var(--suave);
+}
+
+.comprovante dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.hash {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 0.9rem;
+}
+
+.lista {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.lista li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--borda);
+}
+
+.faixa {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--superficie);
+    border-top: 3px solid var(--marca);
+}
+
+.faixa p {
+    margin: 0;
+    font-weight: 600;
+}
+
+dialog {
+    width: min(36rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    border: 2px solid var(--borda);
+    border-radius: 1rem;
+    background: var(--fundo);
+    color: var(--texto);
+    padding: 1.25rem;
+}
+
+dialog::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+/* O quiosque: tudo maior, a tela inteira para uma coisa só. */
+.quiosque {
+    font-size: 125%;
+}
+
+.quiosque main {
+    max-width: 40rem;
+}
+
+.quiosque .tecla {
+    min-height: 4.75rem;
+}
+
+.quiosque button {
+    min-height: 4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .seta:not(:empty) {
+        animation: pulsar 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulsar {
+        50% {
+            opacity: 0.55;
+        }
+    }
+}
+
+@media (forced-colors: active) {
+    .principal,
+    .tecla.confirmar {
+        border-color: ButtonText;
+    }
+
+    .seta {
+        color: CanvasText;
+        text-shadow: none;
+    }
+}

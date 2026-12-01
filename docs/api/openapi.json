@@ -5,6 +5,18 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/meus-estabelecimentos": {
+      "get": {
+        "tags": [
+          "Marca\u00E7\u00E3o"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/estabelecimentos/{estabelecimento}/trabalhadores/{cpf}/espelho": {
       "get": {
         "tags": [
@@ -58,6 +70,28 @@
       "delete": {
         "tags": [
           "Biometria"
+        ],
+        "parameters": [
+          {
+            "name": "cpf",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/trabalhadores/{cpf}/codigo-pessoal": {
+      "delete": {
+        "tags": [
+          "C\u00F3digo pessoal"
         ],
         "parameters": [
           {
@@ -807,10 +841,185 @@
           }
         }
       }
+    },
+    "/api/biometria": {
+      "get": {
+        "tags": [
+          "Biometria"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/codigo-pessoal": {
+      "get": {
+        "tags": [
+          "C\u00F3digo pessoal"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "C\u00F3digo pessoal"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeCodigo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/provas-de-vida": {
+      "post": {
+        "tags": [
+          "Prova de vida"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeProva"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/provas-de-vida/{id}/quadros": {
+      "post": {
+        "tags": [
+          "Prova de vida"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/QuadrosDaCamera"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvaMostrada"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provas-de-vida/{id}": {
+      "delete": {
+        "tags": [
+          "Prova de vida"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/quiosque": {
+      "get": {
+        "tags": [
+          "Quiosque"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/quiosque/marcacoes": {
+      "post": {
+        "tags": [
+          "Quiosque"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDoQuiosque"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "CadastroFeito": {
+        "required": [
+          "cadastradoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "cadastradoEm": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "Coletor": {
         "enum": [
           "AplicativoMovel",
@@ -818,6 +1027,58 @@
           "AplicativoDesktop",
           "DispositivoEletronico",
           "Outro"
+        ]
+      },
+      "Finalidade": {
+        "enum": [
+          "Marcacao",
+          "Cadastro"
+        ]
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "MarcacaoConfirmada": {
+        "required": [
+          "trabalhador",
+          "nsr",
+          "marcadaEm",
+          "hash",
+          "comprovante"
+        ],
+        "type": "object",
+        "properties": {
+          "trabalhador": {
+            "type": "string"
+          },
+          "nsr": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "marcadaEm": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "comprovante": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Movimento": {
+        "enum": [
+          "Esquerda",
+          "Direita",
+          "Cima",
+          "Baixo",
+          null
         ]
       },
       "PedidoDeAbono": {
@@ -844,6 +1105,18 @@
         "type": "object",
         "properties": {
           "hashDoTermo": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PedidoDeCodigo": {
+        "required": [
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
             "type": "string"
           }
         },
@@ -976,6 +1249,41 @@
         },
         "additionalProperties": false
       },
+      "PedidoDeProva": {
+        "required": [
+          "finalidade"
+        ],
+        "type": "object",
+        "properties": {
+          "finalidade": {
+            "$ref": "#/components/schemas/Finalidade"
+          },
+          "estabelecimento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "coletor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Coletor"
+              }
+            ]
+          },
+          "cpf": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "PedidoDeTrabalhador": {
         "required": [
           "nome",
@@ -997,6 +1305,22 @@
         },
         "additionalProperties": false
       },
+      "PedidoDoQuiosque": {
+        "required": [
+          "cpf",
+          "codigo"
+        ],
+        "type": "object",
+        "properties": {
+          "cpf": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "PedidoSobreTrabalhador": {
         "required": [
           "cpf"
@@ -1008,6 +1332,149 @@
           }
         },
         "additionalProperties": false
+      },
+      "ProvaMostrada": {
+        "required": [
+          "id",
+          "finalidade",
+          "situacao",
+          "prova",
+          "provas",
+          "instrucao",
+          "aviso",
+          "movimento",
+          "mensagem",
+          "marcacao",
+          "cadastro",
+          "quadros",
+          "quadrosPorSegundo",
+          "ladoMaximo"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "finalidade": {
+            "$ref": "#/components/schemas/Finalidade"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaProva"
+          },
+          "prova": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "provas": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "instrucao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aviso": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "movimento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Movimento"
+              }
+            ]
+          },
+          "mensagem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "marcacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MarcacaoConfirmada"
+              }
+            ]
+          },
+          "cadastro": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CadastroFeito"
+              }
+            ]
+          },
+          "quadros": {
+            "type": "string"
+          },
+          "quadrosPorSegundo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ladoMaximo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "QuadrosDaCamera": {
+        "required": [
+          "quadro",
+          "em"
+        ],
+        "type": "object",
+        "properties": {
+          "quadro": {
+            "$ref": "#/components/schemas/IFormFile"
+          },
+          "em": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SituacaoDaProva": {
+        "enum": [
+          "EmAndamento",
+          "Recusada",
+          "Concluida"
+        ]
       },
       "TermoMostrado": {
         "required": [
@@ -1037,10 +1504,16 @@
   },
   "tags": [
     {
+      "name": "Marca\u00E7\u00E3o"
+    },
+    {
       "name": "Espelho"
     },
     {
       "name": "Biometria"
+    },
+    {
+      "name": "C\u00F3digo pessoal"
     },
     {
       "name": "Cadastro"
@@ -1049,13 +1522,16 @@
       "name": "Registro"
     },
     {
-      "name": "Marca\u00E7\u00E3o"
-    },
-    {
       "name": "Tratamento"
     },
     {
       "name": "Arquivos da Portaria"
+    },
+    {
+      "name": "Prova de vida"
+    },
+    {
+      "name": "Quiosque"
     }
   ]
 }

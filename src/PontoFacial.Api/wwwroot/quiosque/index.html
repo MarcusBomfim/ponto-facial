@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quiosque — Ponto Facial</title>
+    <meta name="description" content="O tablet da portaria: o trabalhador marca o ponto pelo rosto ou pelo código pessoal.">
+    <meta name="theme-color" content="#0b4f3a">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/app/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/app/estilo.css">
+    <script type="module" src="/app/quiosque.js"></script>
+</head>
+<body class="quiosque">
+    <header class="topo">
+        <div>
+            <p class="marca">Ponto Facial</p>
+            <p id="local" class="local">Abrindo o quiosque…</p>
+        </div>
+        <p class="relogio"><time id="relogio">--:--</time></p>
+        <button type="button" id="voz" class="secundario" aria-pressed="false">Ouvir as instruções</button>
+    </header>
+
+    <main id="conteudo">
+        <section id="tela-cpf" data-tela aria-labelledby="titulo-cpf" hidden>
+            <h1 id="titulo-cpf" tabindex="-1">Marque o seu ponto</h1>
+            <form id="form-cpf" novalidate>
+                <label for="cpf">Digite o seu CPF</label>
+                <input id="cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" data-digitos="11" aria-describedby="cpf-ajuda cpf-erro" required>
+                <p id="cpf-ajuda" class="ajuda">Os 11 números, sem pontos.</p>
+                <p id="cpf-erro" class="erro" aria-live="assertive"></p>
+                <div class="teclado" data-teclado="cpf"></div>
+            </form>
+        </section>
+
+        <section id="tela-meio" data-tela aria-labelledby="titulo-meio" hidden>
+            <h1 id="titulo-meio" tabindex="-1">Como você quer marcar?</h1>
+            <p id="cpf-mostrado" class="ajuda"></p>
+            <div class="escolhas">
+                <button type="button" id="pelo-rosto" class="principal">Pelo rosto</button>
+                <button type="button" id="pelo-codigo" class="principal">Pelo código pessoal</button>
+            </div>
+            <p class="ajuda">O rosto só vale para quem autorizou a biometria. O código pessoal vale para todos, e a marcação vale o mesmo.</p>
+            <button type="button" class="secundario" data-comeco>Voltar</button>
+        </section>
+
+        <section id="tela-rosto" data-tela aria-labelledby="titulo-rosto" hidden>
+            <h1 id="titulo-rosto" tabindex="-1">Prova de vida</h1>
+            <div class="camera">
+                <video id="video" autoplay muted playsinline aria-hidden="true"></video>
+                <div id="seta" class="seta" aria-hidden="true"></div>
+            </div>
+            <p id="instrucao" class="instrucao" aria-live="polite">Abrindo a câmera…</p>
+            <p id="aviso" class="aviso" aria-live="polite"></p>
+            <p class="ajuda">A câmera não grava nada: cada quadro serve só para esta prova e é descartado.</p>
+            <button type="button" id="cancelar-rosto" class="secundario">Cancelar e marcar pelo código</button>
+        </section>
+
+        <section id="tela-codigo" data-tela aria-labelledby="titulo-codigo" hidden>
+            <h1 id="titulo-codigo" tabindex="-1">Código pessoal</h1>
+            <form id="form-codigo" novalidate>
+                <label for="codigo">Digite os 6 números do seu código</label>
+                <input id="codigo" name="codigo" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="codigo-erro" required>
+                <p id="codigo-erro" class="erro" aria-live="assertive"></p>
+                <div class="teclado" data-teclado="codigo"></div>
+            </form>
+            <button type="button" class="secundario" data-comeco>Voltar ao começo</button>
+        </section>
+
+        <section id="tela-feito" data-tela aria-labelledby="titulo-feito" hidden>
+            <h1 id="titulo-feito" tabindex="-1">Ponto marcado</h1>
+            <p id="feito-resumo" class="mensagem"></p>
+            <dl class="comprovante">
+                <dt>Trabalhador</dt>
+                <dd id="feito-nome"></dd>
+                <dt>Data e hora</dt>
+                <dd id="feito-hora"></dd>
+                <dt>NSR</dt>
+                <dd id="feito-nsr"></dd>
+                <dt>Hash (SHA-256)</dt>
+                <dd id="feito-hash" class="hash"></dd>
+            </dl>
+            <p class="ajuda">O comprovante fica no aplicativo Meu ponto por 48 horas.</p>
+            <button type="button" class="principal" data-comeco>Concluir</button>
+        </section>
+
+        <section id="tela-erro" data-tela aria-labelledby="titulo-erro" hidden>
+            <h1 id="titulo-erro" tabindex="-1">Não deu para marcar</h1>
+            <p id="erro-mensagem" class="mensagem"></p>
+            <div class="escolhas">
+                <button type="button" id="erro-rosto" class="principal">Tentar pelo rosto de novo</button>
+                <button type="button" id="erro-codigo" class="principal">Marcar pelo código pessoal</button>
+            </div>
+            <button type="button" class="secundario" data-comeco>Voltar ao começo</button>
+        </section>
+
+        <section id="tela-sem-acesso" data-tela aria-labelledby="titulo-sem-acesso" hidden>
+            <h1 id="titulo-sem-acesso" tabindex="-1">Este tablet ainda não é um quiosque</h1>
+            <p id="sem-acesso-motivo">O RH cola aqui a credencial do quiosque, emitida para este estabelecimento.</p>
+            <form id="form-credencial">
+                <label for="credencial">Credencial do quiosque</label>
+                <textarea id="credencial" rows="4" autocomplete="off" spellcheck="false" required></textarea>
+                <div class="escolhas">
+                    <button type="submit" class="principal">Guardar neste tablet</button>
+                </div>
+            </form>
+            <p class="ajuda">Em desenvolvimento, a <a href="/">página inicial</a> monta a obra de exemplo e guarda a credencial.</p>
+        </section>
+    </main>
+
+    <div id="faixa-inatividade" class="faixa" role="alertdialog" aria-labelledby="inatividade-texto" hidden>
+        <p id="inatividade-texto"></p>
+        <button type="button" id="continuar-aqui" class="principal">Continuar aqui</button>
+    </div>
+
+    <p id="anuncio" class="so-leitor" aria-live="polite"></p>
+</body>
+</html>

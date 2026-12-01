@@ -18,8 +18,9 @@ namespace PontoFacial.Api.Rotas;
 /// <para>
 /// O trabalhador marca autenticado: o token é dele, e ele entrou com a senha
 /// que só ele sabe. É o código pessoal do domínio, e a marcação vale o mesmo
-/// que a pelo rosto (ADR-0002). A marcação pelo rosto, com a prova de vida
-/// diante da câmera, entra na Parte 7, com o aplicativo.
+/// que a pelo rosto (ADR-0002). A marcação pelo rosto passa pela prova de vida
+/// diante da câmera (<see cref="ProvaDeVidaRotas"/>), e a do quiosque, pelo
+/// CPF e o código de seis dígitos (<see cref="QuiosqueRotas"/>).
 /// </para>
 /// <para>
 /// A hora da marcação é a do relógio do servidor, lida dentro da fila do
@@ -39,7 +40,17 @@ internal static class MarcacaoRotas
         estabelecimento.MapPost("/marcacoes", Marcar).RequireAuthorization(Autenticacao.SoTrabalhador);
         estabelecimento.MapGet("/marcacoes/{nsr:long}/comprovante", Comprovante).RequireAuthorization(Autenticacao.QualquerPapel);
         estabelecimento.MapGet("/comprovantes", Comprovantes).RequireAuthorization(Autenticacao.SoTrabalhador);
+
+        app.MapGet("/api/meus-estabelecimentos", MeusEstabelecimentos).WithTags("Marcação").RequireAuthorization(Autenticacao.SoTrabalhador);
     }
+
+    /// <summary>A marcação feita no coletor, com o nome de quem marcou, para a tela confirmar.</summary>
+    public static MarcacaoConfirmada Confirmada(Guid estabelecimento, string trabalhador, MarcacaoDePonto marcacao) =>
+        new(trabalhador, marcacao.Nsr, Comum.NaHora(marcacao.MarcadaEm), marcacao.Hash, $"/api/estabelecimentos/{estabelecimento}/marcacoes/{marcacao.Nsr}/comprovante");
+
+    /// <summary>Onde o trabalhador está incluído agora: onde ele pode marcar.</summary>
+    private static async Task<IResult> MeusEstabelecimentos(ClaimsPrincipal usuario, BancoDoPonto banco, CancellationToken cancelamento) =>
+        TypedResults.Ok(await banco.Empresa(usuario).Estabelecimentos.OndeEstaIncluido(usuario.Cpf(), cancelamento));
 
     private static async Task<IResult> Marcar(Guid estabelecimento, PedidoDeMarcacao pedido, ClaimsPrincipal usuario, BancoDoPonto banco, TimeProvider relogio, CancellationToken cancelamento)
     {
@@ -107,3 +118,6 @@ internal sealed record PedidoDeMarcacao(Coletor Coletor);
 
 /// <summary>A marcação gravada: o NSR, a hora, o hash e onde está o comprovante.</summary>
 internal sealed record MarcacaoFeita(long Nsr, string MarcadaEm, string Hash, string Comprovante);
+
+/// <summary>A marcação gravada, com o nome de quem marcou: o que o quiosque mostra a quem acabou de se identificar.</summary>
+internal sealed record MarcacaoConfirmada(string Trabalhador, long Nsr, string MarcadaEm, string Hash, string Comprovante);

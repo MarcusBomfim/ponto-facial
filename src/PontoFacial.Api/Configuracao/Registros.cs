@@ -11,4 +11,11 @@ internal static partial class Registros
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Migrações aplicadas: {Migracoes}")]
     public static partial void MigracoesAplicadas(this ILogger log, string migracoes);
+
+    /// <summary>O motivo vai para o log, sem o CPF, para o RH entender por que o rosto não marcou; a tela do quiosque não o diz.</summary>
+    [LoggerMessage(Level = LogLevel.Information, Message = "A prova de vida passou, mas o rosto não identificou: {Motivo} (empresa {Empresa}, estabelecimento {Estabelecimento}).")]
+    public static partial void RostoNaoIdentificou(this ILogger log, Guid empresa, Guid? estabelecimento, string motivo);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Rotas de desenvolvimento ligadas: /desenvolvimento emite tokens com a chave de desenvolvimento. Nunca fora do ambiente Development.")]
+    public static partial void RotasDeDesenvolvimento(this ILogger log);
 }

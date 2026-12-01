@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Meu ponto — Ponto Facial</title>
+    <meta name="description" content="O ponto do trabalhador no celular: marcar, ver os comprovantes, definir o código pessoal e cuidar da biometria.">
+    <meta name="theme-color" content="#0b4f3a">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/app/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/app/estilo.css">
+    <script type="module" src="/app/meu-ponto.js"></script>
+</head>
+<body>
+    <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+    <header class="topo">
+        <div>
+            <p class="marca">Ponto Facial</p>
+            <p id="quem" class="local"></p>
+        </div>
+        <button type="button" id="sair" class="secundario" hidden>Sair deste aparelho</button>
+    </header>
+
+    <main id="conteudo">
+        <div id="tela-ponto" data-tela hidden>
+            <h1 tabindex="-1">Meu ponto</h1>
+
+            <section class="cartao" aria-labelledby="titulo-marcar">
+                <h2 id="titulo-marcar">Marcar o ponto</h2>
+                <label for="estabelecimento">Onde você está</label>
+                <select id="estabelecimento"></select>
+                <div class="escolhas">
+                    <button type="button" id="marcar-agora" class="principal">Marcar agora</button>
+                    <button type="button" id="marcar-rosto" class="principal" hidden>Marcar pelo rosto</button>
+                </div>
+                <p class="ajuda">“Marcar agora” usa o seu acesso, que é o seu código pessoal. A hora é a do servidor, e não a do celular.</p>
+                <p id="marcado" class="sucesso" aria-live="polite"></p>
+                <p id="marcar-erro" class="erro" aria-live="assertive"></p>
+            </section>
+
+            <section class="cartao" aria-labelledby="titulo-comprovantes">
+                <h2 id="titulo-comprovantes">Comprovantes das últimas 48 horas</h2>
+                <ul id="comprovantes" class="lista"></ul>
+                <p id="sem-comprovantes" class="ajuda" hidden>Nenhuma marcação nas últimas 48 horas.</p>
+            </section>
+
+            <section class="cartao" aria-labelledby="titulo-codigo">
+                <h2 id="titulo-codigo">Código pessoal do quiosque</h2>
+                <p id="codigo-situacao" class="ajuda"></p>
+                <form id="form-codigo" novalidate>
+                    <label for="codigo-novo">Novo código, com 6 números</label>
+                    <input id="codigo-novo" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" aria-describedby="codigo-dica" required>
+                    <p id="codigo-dica" class="ajuda">Escolha um que ninguém adivinhe: sem números repetidos, sem sequência, nada do seu CPF.</p>
+                    <label for="codigo-confirmacao">Repita o código</label>
+                    <input id="codigo-confirmacao" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required>
+                    <div class="escolhas">
+                        <button type="submit" class="principal">Guardar o código</button>
+                    </div>
+                </form>
+                <p id="codigo-resultado" class="sucesso" aria-live="polite"></p>
+                <p id="codigo-erro" class="erro" aria-live="assertive"></p>
+            </section>
+
+            <section class="cartao" aria-labelledby="titulo-biometria">
+                <h2 id="titulo-biometria">Biometria</h2>
+                <p id="biometria-situacao"></p>
+                <details id="termo">
+                    <summary>Ler o termo de consentimento</summary>
+                    <p id="termo-texto"></p>
+                    <p class="ajuda">Versão <span id="termo-versao"></span>. Finalidade: <span id="termo-finalidade"></span></p>
+                </details>
+                <div class="escolhas">
+                    <button type="button" id="autorizar" class="principal" hidden>Li o termo e autorizo</button>
+                    <button type="button" id="cadastrar-rosto" class="principal" hidden>Cadastrar o rosto</button>
+                    <button type="button" id="revogar" class="perigo" hidden>Revogar a autorização</button>
+                </div>
+                <p class="ajuda">A biometria é opcional. Sem ela, você marca pelo código pessoal, e a marcação vale o mesmo.</p>
+                <p id="biometria-resultado" class="sucesso" aria-live="polite"></p>
+                <p id="biometria-erro" class="erro" aria-live="assertive"></p>
+            </section>
+        </div>
+
+        <div id="tela-sem-acesso" data-tela hidden>
+            <h1 tabindex="-1">Entre no Meu ponto</h1>
+            <p id="sem-acesso-motivo">O acesso vem do provedor de identidade da empresa. Cole aqui o token que ele emitiu para você.</p>
+            <form id="form-token">
+                <label for="token">Token de acesso</label>
+                <textarea id="token" rows="4" autocomplete="off" spellcheck="false" required></textarea>
+                <div class="escolhas">
+                    <button type="submit" class="principal">Entrar</button>
+                </div>
+            </form>
+            <p class="ajuda">Em desenvolvimento, a <a href="/">página inicial</a> monta a obra de exemplo e entra como o João ou a Maria.</p>
+        </div>
+    </main>
+
+    <dialog id="dialogo-camera" aria-labelledby="titulo-camera">
+        <h2 id="titulo-camera">Prova de vida</h2>
+        <p id="camera-progresso" class="ajuda"></p>
+        <div class="camera">
+            <video id="video" autoplay muted playsinline aria-hidden="true"></video>
+            <div id="seta" class="seta" aria-hidden="true"></div>
+        </div>
+        <p id="instrucao" class="instrucao" aria-live="polite"></p>
+        <p id="aviso" class="aviso" aria-live="polite"></p>
+        <p class="ajuda">A câmera não grava nada: cada quadro serve só para esta prova e é descartado.</p>
+        <div class="escolhas">
+            <button type="button" id="cancelar-camera" class="secundario">Cancelar</button>
+        </div>
+    </dialog>
+
+    <dialog id="dialogo-revogar" aria-labelledby="titulo-revogar" aria-describedby="texto-revogar">
+        <h2 id="titulo-revogar">Revogar a biometria?</h2>
+        <p id="texto-revogar">O modelo do seu rosto é apagado agora, e você passa a marcar pelo código pessoal. As marcações já feitas continuam no registro.</p>
+        <form method="dialog" class="escolhas">
+            <button type="submit" value="nao" class="secundario">Não revogar</button>
+            <button type="submit" value="sim" class="perigo">Revogar e apagar o rosto</button>
+        </form>
+    </dialog>
+
+    <p id="anuncio" class="so-leitor" aria-live="polite"></p>
+</body>
+</html>

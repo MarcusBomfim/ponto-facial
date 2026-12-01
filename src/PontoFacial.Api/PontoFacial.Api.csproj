@@ -2,8 +2,13 @@
   <!--
     A API REST do ponto (ADR-0017): o cadastro, o registro, a marcação com
     o comprovante em PDF assinado, o tratamento, o espelho, o AFD e o AEJ com
-    o .p7s, e a biometria por consentimento. Os papéis de RH, gestor e
-    trabalhador vêm no token, e a empresa também.
+    o .p7s, e a biometria por consentimento. Os papéis de RH, gestor,
+    trabalhador e quiosque vêm no token, e a empresa também.
+
+    O aplicativo (ADR-0020) é a pasta wwwroot: páginas, estilos e scripts sem
+    build, servidos pela própria API. A prova de vida roda aqui, com o rosto
+    da Parte 2 e o acompanhamento da Parte 3; os modelos ONNX vêm do projeto
+    do rosto para a pasta de saída.
   -->
   <PropertyGroup>
     <RootNamespace>PontoFacial.Api</RootNamespace>
@@ -17,9 +22,11 @@
   <ItemGroup>
     <ProjectReference Include="..\PontoFacial.Assinaturas\PontoFacial.Assinaturas.csproj" />
     <ProjectReference Include="..\PontoFacial.Persistencia\PontoFacial.Persistencia.csproj" />
+    <ProjectReference Include="..\PontoFacial.Rosto\PontoFacial.Rosto.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="PontoFacial.Api.Testes" />
+    <InternalsVisibleTo Include="PontoFacial.Api.Ensaio" />
   </ItemGroup>
 </Project>

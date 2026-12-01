@@ -18,11 +18,17 @@
   </ItemGroup>
   <!--
     O PostgreSQL de verdade e os exemplos, dos testes da persistência e do
-    domínio: a API é testada contra o mesmo banco, com as mesmas pessoas.
+    domínio: a API é testada contra o mesmo banco, com as mesmas pessoas. A
+    cabeça de teste da prova de vida e os rostos de 128 números fazem a
+    câmera dos testes; o retrato da NASA, a câmera com o reconhecedor de
+    verdade.
   -->
   <ItemGroup>
     <Compile Include="..\PontoFacial.Persistencia.Testes\BancoDeTestes.cs" Link="Exemplos\BancoDeTestes.cs" />
+    <Compile Include="..\PontoFacial.Persistencia.Testes\Biometria\Rostos.cs" Link="Exemplos\Rostos.cs" />
     <Compile Include="..\PontoFacial.Dominio.Testes\Exemplos.cs" Link="Exemplos\Exemplos.cs" />
     <Compile Include="..\PontoFacial.Dominio.Testes\Jornada\Horarios.cs" Link="Exemplos\Horarios.cs" />
+    <Compile Include="..\PontoFacial.Dominio.Testes\Biometria\Vivacidade\Cenas.cs" Link="Exemplos\Cenas.cs" />
+    <None Include="..\PontoFacial.Rosto.Testes\Imagens\marcos-pontes.jpg" Link="Imagens\marcos-pontes.jpg" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
