@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    A API do ensaio, para os testes de ponta a ponta (e2e/): a mesma API, com
+    um banco que nasce vazio a cada subida e a câmera que o teste escolhe — a
+    cabeça de teste dos testes da API, ou o reconhecedor de verdade. Roda no
+    ambiente Development, com a obra de exemplo. Não vai para produção: mora
+    em tests/.
+
+    O aplicativo é servido da própria pasta wwwroot da API, no repositório, e
+    o retrato da NASA vem dos testes do rosto: dele sai o vídeo da câmera
+    falsa do Chrome.
+  -->
+  <PropertyGroup>
+    <RootNamespace>PontoFacial.Api.Ensaio</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PontoFacial.Api\PontoFacial.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\PontoFacial.Api.Testes\CamerasDeTeste.cs" Link="Camera\CamerasDeTeste.cs" />
+    <Compile Include="..\PontoFacial.Dominio.Testes\Biometria\Vivacidade\Cenas.cs" Link="Camera\Cenas.cs" />
+    <Compile Include="..\PontoFacial.Persistencia.Testes\Biometria\Rostos.cs" Link="Camera\Rostos.cs" />
+    <None Include="..\PontoFacial.Rosto.Testes\Imagens\marcos-pontes.jpg" Link="Imagens\marcos-pontes.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

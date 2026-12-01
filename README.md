@@ -1,11 +1,12 @@
 # Ponto Facial
 
 [![CI](https://github.com/MarcusBomfim/ponto-facial/actions/workflows/ci.yml/badge.svg)](https://github.com/MarcusBomfim/ponto-facial/actions/workflows/ci.yml)
+[![Ponta a ponta](https://github.com/MarcusBomfim/ponto-facial/actions/workflows/e2e.yml/badge.svg)](https://github.com/MarcusBomfim/ponto-facial/actions/workflows/e2e.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 Um ponto eletrônico com reconhecimento facial, feito dentro da Portaria MTP nº 671/2021 e da LGPD. O trabalhador diz quem é, olha para a câmera do celular ou do tablet da portaria e vira o rosto para onde a tela pede; o rosto confirma, e a prova de vida garante que era ele ali, e não uma foto dele. O sistema grava a marcação numa sequência que não se apaga, amarrada por hash, e entrega o comprovante. Quem não quer biometria marca pelo código pessoal, e a marcação vale o mesmo.
 
-C# 14 · .NET 10 · ASP.NET Core · ONNX Runtime · YuNet · SFace · SkiaSharp · PostgreSQL 17 · Npgsql · CAdES e PAdES · xUnit v3 · Testcontainers · GitHub Actions
+C# 14 · .NET 10 · ASP.NET Core · ONNX Runtime · YuNet · SFace · SkiaSharp · PostgreSQL 17 · Npgsql · CAdES e PAdES · HTML, CSS e JavaScript sem build · xUnit v3 · Testcontainers · Playwright · axe-core · GitHub Actions
 
 ## O problema
 
@@ -287,6 +288,88 @@ A entrada do João é a quarta linha do AFD, a mesma do exemplo em memória. No 
 
 Os erros voltam como ProblemDetails, com a mensagem do domínio e um tipo do [catálogo](docs/api/problemas.md). O contrato da API está publicado em [`docs/api/openapi.json`](docs/api/openapi.json), e um teste quebra se a API mudar sem ele.
 
+### O aplicativo
+
+O aplicativo é uma página web instalável, servida pela própria API: HTML, CSS e JavaScript, sem framework e sem build (ADR-0020). São dois:
+
+- **o quiosque**, no tablet da portaria;
+- **o Meu ponto**, no celular de cada um.
+
+No quiosque, o trabalhador digita o CPF e escolhe entre o rosto e o código pessoal. A prova de vida roda no servidor. O servidor sorteia o desafio e julga cada quadro. O tablet abre a câmera, manda 10 quadros por segundo e mostra a instrução que volta: o texto, a seta e, se alguém ligar, a voz.
+
+![A prova de vida no quiosque, com o retrato da NASA diante da câmera](docs/imagens/quiosque-prova-de-vida.png)
+
+Aí está o retrato do astronauta Marcos Pontes parado diante da câmera falsa do Chrome, num dos testes de ponta a ponta. O reconhecedor de verdade acha o rosto de frente, e a prova começa e pede o primeiro movimento. Como o retrato não mexe, o tempo esgota e o quiosque oferece o código pessoal.
+
+O exemplo está em [`ExemploDoReadmeNoQuiosqueTests`](tests/PontoFacial.Api.Testes/ExemploDoReadmeNoQuiosqueTests.cs). O quiosque tem um token próprio, com a empresa, a obra e o aparelho, e nenhum CPF. A prova abre com o CPF digitado:
+
+```http
+POST /api/provas-de-vida
+Authorization: Bearer <token do quiosque da obra>
+
+{ "finalidade": "Marcacao", "cpf": "529.982.247-25" }
+```
+
+```json
+{
+  "situacao": "EmAndamento",
+  "instrucao": "Olhe para a câmera.",
+  "quadros": "/api/provas-de-vida/{id}/quadros",
+  "quadrosPorSegundo": 10,
+  "ladoMaximo": 640
+}
+```
+
+Os quadros vão em `multipart/form-data`, cada um com o tempo da câmera, em milissegundos desde a abertura. O servidor prende esse tempo ao relógio dele: o quadro não pode estar no futuro, nem chegar mais de 3 segundos depois de tirado. A prova aprovada é conferida com o cadastro do rosto, e a marcação entra na fila com a hora do servidor (ADR-0019). A resposta do último quadro já é a marcação:
+
+```json
+{
+  "situacao": "Concluida",
+  "marcacao": {
+    "trabalhador": "João da Silva",
+    "nsr": 4,
+    "marcadaEm": "2026-11-23T07:58-03:00",
+    "hash": "122aa10f03d872cfcdfa7a9b0df48941e0cef34e91350bbaa722a827d5d6de7f"
+  }
+}
+```
+
+Nesta obra, a Maria também está incluída, e a entrada do João é o NSR 4.
+
+No quiosque, a falha de identificação tem uma mensagem só: "O rosto não confirmou quem você é. Tente de novo ou marque pelo código pessoal." Ela vale para quem não autorizou, para quem não cadastrou o rosto e para o rosto que não confere. O quiosque não serve para descobrir quem tem biometria.
+
+O código pessoal tem seis dígitos, escolhidos pelo trabalhador no Meu ponto. O domínio recusa os fáceis de adivinhar: a sequência, o bloco repetido e o pedaço do próprio CPF. O banco guarda o PBKDF2 do código temperado com uma pimenta que fica fora dele, e o quinto erro seguido bloqueia o código por 15 minutos (ADR-0018). Na mesma manhã, pelo código, a entrada do João é a mesma linha do AFD, com o mesmo hash:
+
+```http
+POST /api/quiosque/marcacoes
+Authorization: Bearer <token do quiosque da obra>
+
+{ "cpf": "529.982.247-25", "codigo": "402719" }
+```
+
+```json
+{
+  "trabalhador": "João da Silva",
+  "nsr": 4,
+  "marcadaEm": "2026-11-23T07:58-03:00",
+  "hash": "122aa10f03d872cfcdfa7a9b0df48941e0cef34e91350bbaa722a827d5d6de7f"
+}
+```
+
+No Meu ponto, o trabalhador marca, baixa os comprovantes das últimas 48 horas e define o código do quiosque. Ele também cuida da biometria: lê o termo, autoriza, cadastra o rosto em duas provas de vida e revoga numa janela de confirmação.
+
+<img src="docs/imagens/meu-ponto.png" alt="O Meu ponto num celular" width="300">
+
+O aplicativo segue as WCAG 2.2 até o nível AA, e o contraste, até 7:1 (ADR-0021). O axe confere cada tela no Chrome de verdade, e os testes de ponta a ponta conferem também:
+
+- o quiosque percorrido só com o teclado;
+- o foco no título de cada passo;
+- botões de pelo menos 48 pixels;
+- nada rolando de lado em 320 pixels;
+- a voz dizendo cada instrução.
+
+O tempo da prova de vida é parte da segurança e não se estende. O código pessoal não tem tempo, e a tela de recusa sempre o oferece.
+
 ## Decisões
 
 As decisões de projeto estão registradas em [`docs/adr`](docs/adr):
@@ -308,6 +391,10 @@ As decisões de projeto estão registradas em [`docs/adr`](docs/adr):
 - [ADR-0015 — O AFD e o AEJ saem pelos leiautes do gov.br, e cada leitura em aberto fica escrita](docs/adr/0015-afd-e-aej-pelos-leiautes-do-gov-br.md)
 - [ADR-0016 — O AFD e o AEJ levam um .p7s com CAdES, e o comprovante é um PDF com PAdES](docs/adr/0016-cades-no-p7s-e-pades-no-comprovante.md)
 - [ADR-0017 — A API leva a empresa e o papel no token, e a hora de cada marcação é a do servidor, lida na fila](docs/adr/0017-api-com-papeis-no-token-e-a-hora-do-servidor.md)
+- [ADR-0018 — O código pessoal tem seis dígitos escolhidos pelo trabalhador, fica guardado com sal e pimenta e bloqueia no quinto erro](docs/adr/0018-codigo-pessoal-com-sal-pimenta-e-bloqueio.md)
+- [ADR-0019 — O rosto identifica na hora em que a marcação entra na fila, e o cadastro do rosto vem de provas de vida](docs/adr/0019-o-rosto-identifica-na-hora-da-fila-e-o-cadastro-vem-de-provas-de-vida.md)
+- [ADR-0020 — O aplicativo é uma página web sem build, a prova de vida roda no servidor, e o quiosque é um papel do token](docs/adr/0020-aplicativo-web-e-prova-de-vida-no-servidor.md)
+- [ADR-0021 — O aplicativo segue as WCAG 2.2 até o nível AA, conferidas no navegador, e o código pessoal é a saída de quem não faz a prova](docs/adr/0021-acessibilidade-do-aplicativo.md)
 
 ## Como rodar
 
@@ -343,7 +430,23 @@ docker exec ponto-facial-dev psql -U postgres -d ponto -c "create role ponto_api
 dotnet run --project src/PontoFacial.Api
 ```
 
-Ela atende em http://localhost:5390, com o contrato em `/openapi/v1.json`. Os tokens vêm de quem autentica as pessoas, com o emissor, o público e a chave da configuração. Em desenvolvimento, a API sobe sem os segredos: a chave dos tokens e a chave mestra são derivadas de uma semente pública, e o certificado é assinado por ele mesmo. Nada disso vale fora dali, e fora de desenvolvimento a API não sobe sem `Autenticacao:Chave`, `ChaveMestra:Base64` e `Assinatura:Certificado`.
+Ela atende em http://localhost:5390, com o contrato em `/openapi/v1.json`. Os tokens vêm de quem autentica as pessoas, com o emissor, o público e a chave da configuração.
+
+Em desenvolvimento, a API sobe sem os segredos. A chave dos tokens, a chave mestra e a pimenta do código pessoal são derivadas de uma semente pública, e o certificado é assinado por ele mesmo. Nada disso vale fora dali. Fora de desenvolvimento, a API não funciona sem `Autenticacao:Chave`, `ChaveMestra:Base64`, `CodigoPessoal:Pimenta` e `Assinatura:Certificado`.
+
+O aplicativo está em http://localhost:5390. Em desenvolvimento, a página inicial monta a obra de exemplo: uma construtora nova, com o João e a Maria incluídos no registro, e os acessos que um provedor de identidade daria. Depois disso, o quiosque daquele navegador já é o da obra. O código pessoal do João no quiosque é 402719, e a câmera é a do aparelho, que o navegador pede para abrir.
+
+Os testes de ponta a ponta abrem o aplicativo no Google Chrome instalado na máquina, com a câmera falsa dele, contra uma API de ensaio que recria o banco `ponto_e2e` no PostgreSQL acima. Precisam do Node 24:
+
+```powershell
+npm ci --prefix e2e
+```
+
+```powershell
+npm run teste --prefix e2e
+```
+
+Com `IMAGENS=1` no ambiente, eles também fotografam as telas deste README em `docs/imagens`.
 
 Para calibrar o limiar numa base de fotos com uma pasta por pessoa, como a LFW:
 
@@ -369,7 +472,7 @@ O projeto é construído em oito partes, cada uma entregue funcionando, testada 
 | 4 | A jornada pela CLT: tolerância de 5 e 10 minutos, intervalos, hora noturna reduzida, horas extras e o espelho de ponto do art. 84 | ✅ |
 | 5 | Persistência: PostgreSQL com o vetor do rosto cifrado (AES-GCM, chave por empresa) e cada empresa isolada no banco | ✅ |
 | 6 | A API REST e os arquivos da Portaria (AFD e AEJ), o comprovante em PDF assinado e os papéis de RH, gestor e trabalhador | ✅ |
-| 7 | O aplicativo: a câmera do celular, o tablet em modo quiosque e a marcação sem biometria, com acessibilidade | |
+| 7 | O aplicativo: a câmera do celular, o tablet em modo quiosque e a marcação sem biometria, com acessibilidade | ✅ |
 | 8 | Erro por grupo e relatório de impacto (RIPD), observabilidade, Docker e entrega contínua | |
 
 ## O que está pronto
@@ -448,6 +551,29 @@ O projeto é construído em oito partes, cada uma entregue funcionando, testada 
 - **A API REST com três papéis.** O RH cadastra, abre o registro, trata e gera os arquivos. O gestor lê. O trabalhador marca, extrai os comprovantes das últimas 48 horas, vê o próprio espelho e autoriza ou revoga a biometria sozinho. A empresa vem no token, e nenhum papel vê outra empresa.
 - **A hora do servidor, lida na fila.** A marcação que chega depois sempre tem a hora de depois, e o relógio do registro nunca volta. O aparelho não manda hora nenhuma.
 - **Os erros como ProblemDetails**, com a mensagem do domínio e um tipo do catálogo, e o contrato OpenAPI publicado e conferido por teste.
+
+**Parte 7 — o aplicativo**
+
+- **A prova de vida no servidor.** O servidor sorteia o desafio e julga cada quadro, com o rosto e o acompanhamento das Partes 2 e 3. O aparelho só abre a câmera, manda os quadros e mostra a instrução. Os quadros não ficam em lugar nenhum, e a prova vive na memória, serve uma vez e vence sozinha.
+- **Os quadros em tempo real.** O tempo de cada quadro é o da câmera, preso ao relógio do servidor. O quadro no futuro e o que chega mais de 3 segundos atrasado recusam a prova. O quadro fora de ordem, a imagem ilegível e o campo a mais são recusados sem derrubar a prova.
+- **A marcação pelo rosto na hora da fila.** A prova aprovada vale por 30 segundos, e a marcação tem a hora do servidor, lida na fila, como a marcação pelo código. O relógio do registro nunca volta.
+- **O cadastro do rosto em duas provas de vida.** Ele usa o rosto do começo e o do fim de cada prova, e não fotos soltas.
+- **O quiosque com papel próprio.** O token traz a empresa, a obra e o aparelho, e nenhum CPF. Dois tablets na mesma obra fazem provas ao mesmo tempo. O quiosque não lê o ponto de ninguém, e a falha de identificação nele tem uma mensagem só.
+- **O código pessoal do quiosque.**
+  - O trabalhador escolhe seis dígitos, e o domínio recusa os fáceis de adivinhar.
+  - O banco guarda o PBKDF2 com sal e com a pimenta que fica fora dele.
+  - O quinto erro seguido bloqueia o código por 15 minutos.
+  - Quem não tem código leva a mesma resposta de quem errou, no mesmo tempo.
+- **O aplicativo web sem build.**
+  - O quiosque e o Meu ponto são servidos pela API e instaláveis no tablet e no celular.
+  - A política de conteúdo só deixa rodar o código do próprio aplicativo.
+  - A câmera só abre para ele, e o que a API devolve não vai para cache.
+- **A acessibilidade conferida no navegador.**
+  - O axe confere as WCAG 2.2 AA e o contraste de 7:1 em cada tela.
+  - O quiosque é percorrido só com o teclado, com o foco no título de cada passo.
+  - Há voz para as instruções, botões de 48 pixels ou mais, e a tela não rola de lado em 320 pixels.
+  - Antes de voltar ao começo, o quiosque dá 20 segundos para pedir mais tempo.
+- **Os testes de ponta a ponta no Chrome.** O João cadastra o rosto e marca com a câmera do navegador. A Maria, sem biometria, é mandada para o código. O retrato da NASA parado diante da câmera é recusado pelo reconhecedor de verdade.
 
 ## Licença
 

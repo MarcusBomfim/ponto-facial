@@ -7,6 +7,7 @@
     <Project Path="src/PontoFacial.Rosto/PontoFacial.Rosto.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PontoFacial.Api.Ensaio/PontoFacial.Api.Ensaio.csproj" />
     <Project Path="tests/PontoFacial.Api.Testes/PontoFacial.Api.Testes.csproj" />
     <Project Path="tests/PontoFacial.Arquitetura.Testes/PontoFacial.Arquitetura.Testes.csproj" />
     <Project Path="tests/PontoFacial.Assinaturas.Testes/PontoFacial.Assinaturas.Testes.csproj" />

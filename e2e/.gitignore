@@ -1,0 +1,4 @@
+node_modules/
+.estado/
+test-results/
+playwright-report/
