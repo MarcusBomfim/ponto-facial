@@ -6,6 +6,7 @@ import {
   fotografar,
   oQueFoiDito,
   semProblemasDeAcessibilidade,
+  semProblemasDeAcessibilidadeNaProva,
   semRolagemDeLado,
   vozQueAnota,
 } from '../apoio/telas';
@@ -116,7 +117,7 @@ test('o João cadastra o rosto no Meu ponto e marca pelo rosto no quiosque, com 
   const camera = page.getByRole('dialog', { name: 'Prova de vida' });
   await expect(camera).toBeVisible();
   await expect(camera.getByText(instrucaoDeMovimento)).toBeVisible();
-  await semProblemasDeAcessibilidade(page);
+  await semProblemasDeAcessibilidadeNaProva(page);
   await expect(camera.getByText('Prova 2 de 2')).toBeVisible({ timeout: 30_000 });
   await expect(
     page.getByText('Rosto cadastrado. Agora você pode marcar pelo rosto, aqui e no quiosque.'),
@@ -139,7 +140,7 @@ test('o João cadastra o rosto no Meu ponto e marca pelo rosto no quiosque, com 
   await focoNoTitulo(page, 'Prova de vida');
   await expect(page.locator('#instrucao')).toHaveText(instrucaoDeMovimento);
   await expect(page.locator('#seta')).toHaveText(/^[←→↑↓]$/);
-  await semProblemasDeAcessibilidade(page);
+  await semProblemasDeAcessibilidadeNaProva(page);
 
   await focoNoTitulo(page, 'Ponto marcado');
   await expect(page.getByText(/^João, o seu ponto foi marcado às/)).toBeVisible();

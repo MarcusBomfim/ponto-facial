@@ -2,7 +2,11 @@ import { expect, test } from '@playwright/test';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { PastaDasGravacoes } from '../apoio/pilha';
-import { alvosGrandes, semProblemasDeAcessibilidade } from '../apoio/telas';
+import {
+  alvosGrandes,
+  semProblemasDeAcessibilidade,
+  semProblemasDeAcessibilidadeNaProva,
+} from '../apoio/telas';
 
 /*
  * A página de gravação, só em desenvolvimento (ADR-0022): a prova de vida
@@ -32,7 +36,7 @@ test('a página de gravação grava uma prova com a câmera do Chrome e mostra o
   await page.getByRole('button', { name: 'Gravar uma prova' }).click();
 
   await expect(page.locator('#instrucao')).toHaveText(/^(Vire|Levante|Abaixe) o rosto devagar/);
-  await semProblemasDeAcessibilidade(page);
+  await semProblemasDeAcessibilidadeNaProva(page);
 
   await expect(page.locator('#ultima')).toHaveText(
     /^Aprovada, menor relevo \d,\d{3} \((esquerda|direita|cima|baixo) \d,\d{3}/,

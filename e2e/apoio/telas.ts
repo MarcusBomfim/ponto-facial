@@ -26,6 +26,34 @@ export async function semProblemasDeAcessibilidade(page: Page): Promise<void> {
 }
 
 /**
+ * A tela da prova de vida pelo axe, no meio da prova, numa cópia. O axe ocupa
+ * a página enquanto analisa, e a câmera fica sem mandar quadro; a prova recusa
+ * um buraco de mais de 0,25 s entre quadros, e na máquina lenta do CI o axe
+ * passa disso. A cópia da tela, tirada num instante e sem os scripts, vai para
+ * outra aba, com o mesmo estilo, e a prova segue sem buraco.
+ */
+export async function semProblemasDeAcessibilidadeNaProva(page: Page): Promise<void> {
+  const html = await page.evaluate(() => {
+    const copia = document.documentElement.cloneNode(true) as HTMLElement;
+    copia.querySelectorAll('script').forEach((script) => script.remove());
+
+    return `<!doctype html>${copia.outerHTML}`;
+  });
+  const endereco = new URL('/copia-da-prova-de-vida', page.url()).href;
+  const copia = await page.context().newPage();
+
+  try {
+    await copia.route(endereco, (rota) =>
+      rota.fulfill({ contentType: 'text/html; charset=utf-8', body: html }),
+    );
+    await copia.goto(endereco);
+    await semProblemasDeAcessibilidade(copia);
+  } finally {
+    await copia.close();
+  }
+}
+
+/**
  * Nada vaza para os lados: sem rolar de lado, mesmo numa tela de 320 pixels
  * (WCAG 1.4.10). O texto de cada botão cabe no botão: a fonte do Linux é mais
  * larga que a do Windows, e o texto que vaza do botão aqui vaza da tela lá.
