@@ -59,6 +59,10 @@ internal static class RelatorioDasGenuinas
         }
 
         Linha();
+        var comRetomada = sessoes.Count(sessao => sessao.Resultado?.Retomadas > 0);
+        var aceitasComRetomada = sessoes.Count(sessao => sessao.Resultado?.Retomadas > 0 && Aceita(criterio, sessao.Resultado));
+        Linha($"{(comRetomada == 1 ? "Uma sessão retomou" : $"{comRetomada:N0} sessões retomaram")} a prova ao menos uma vez, e {aceitasComRetomada:N0} {(aceitasComRetomada == 1 ? "delas foi aceita" : "delas foram aceitas")}: o acompanhamento se perdeu ou a câmera travou, e a prova esperou o rosto de frente, conferido pelo vetor (ADR-0023). Sem a retomada, cada uma dessas seria recusada na hora.");
+        Linha();
         Linha($"## Onde cada recusa parou");
         Linha();
         Linha($"| Não começou | Tempo esgotado | Lado errado | Rosto perdido | Câmera falhou | Sem relevo |");
@@ -69,8 +73,8 @@ internal static class RelatorioDasGenuinas
         Linha();
         Linha($"## Sessão por sessão");
         Linha();
-        Linha($"| Sessão | Condição | Desafio | Resultado | Menor relevo | Relevo de cada movimento |");
-        Linha($"|---|---|---|---|--:|---|");
+        Linha($"| Sessão | Condição | Desafio | Resultado | Retomadas | Menor relevo | Relevo de cada movimento |");
+        Linha($"|---|---|---|---|--:|--:|---|");
 
         foreach (var (nome, condicao, resultado) in sessoes)
         {
@@ -80,7 +84,9 @@ internal static class RelatorioDasGenuinas
                 ? "—"
                 : string.Join(", ", resultado.Movimentos.Select(feito => string.Create(PtBr, $"{Movimento(feito.Movimento)} {feito.Relevo:0.000}")));
 
-            Linha($"| {nome} | {condicao ?? "—"} | {desafio} | {Situacao(resultado)} | {relevo} | {movimentos} |");
+            var retomadas = resultado is null ? "—" : resultado.Retomadas.ToString("N0", PtBr);
+
+            Linha($"| {nome} | {condicao ?? "—"} | {desafio} | {Situacao(resultado)} | {retomadas} | {relevo} | {movimentos} |");
         }
 
         Linha();

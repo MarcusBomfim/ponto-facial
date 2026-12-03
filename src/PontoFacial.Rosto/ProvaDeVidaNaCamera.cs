@@ -23,6 +23,12 @@ namespace PontoFacial.Rosto;
 /// detectado — o detector falha com o rosto muito virado — não derruba
 /// nada; o acompanhamento segue.
 /// </para>
+/// <para>
+/// Quando o acompanhamento se perde, ou a câmera trava, a sessão retoma
+/// (ADR-0023): cada quadro volta a ser uma tentativa de captura, como antes
+/// de começar, e o rosto de frente, com o vetor, vai para a sessão, que
+/// confere se é o do começo. Se for, o acompanhamento recomeça desse quadro.
+/// </para>
 /// </remarks>
 public sealed class ProvaDeVidaNaCamera
 {
@@ -45,6 +51,8 @@ public sealed class ProvaDeVidaNaCamera
 
     private SessaoDaProvaDeVida? _sessao;
 
+    private string? _avisoDaCaptura;
+
     public ProvaDeVidaNaCamera(ReconhecedorFacial reconhecedor, Desafio desafio, CriterioDaProvaDeVida criterio)
     {
         ArgumentNullException.ThrowIfNull(reconhecedor);
@@ -63,9 +71,11 @@ public sealed class ProvaDeVidaNaCamera
 
     /// <summary>
     /// Antes de a prova começar, por que o último quadro não serviu: nenhum
-    /// rosto, mais de um, longe, cortado, virado. Depois de começar, nada.
+    /// rosto, mais de um, longe, cortado, virado. Durante a prova, o aviso da
+    /// sessão: que virou demais, ou por que está retomando — e, na retomada,
+    /// por que o quadro ainda não serviu.
     /// </summary>
-    public string? Aviso { get; private set; }
+    public string? Aviso => _sessao is null || (_sessao.Retomando && _avisoDaCaptura is not null) ? _avisoDaCaptura : _sessao.Aviso;
 
     /// <summary>O movimento que a pessoa deve fazer agora, para a tela mostrar a seta; nada quando é para olhar de frente.</summary>
     public Movimento? MovimentoPedido => _sessao?.MovimentoPedido;
@@ -86,6 +96,12 @@ public sealed class ProvaDeVidaNaCamera
         if (_sessao is null)
         {
             TentarComecar(quadro, em);
+            return;
+        }
+
+        if (_sessao.Retomando)
+        {
+            Retomar(quadro, em);
             return;
         }
 
@@ -110,37 +126,9 @@ public sealed class ProvaDeVidaNaCamera
         }
 
         _sessao.Registrar(new QuadroDaCamera(em, pontos, modelo));
-    }
 
-    private void TentarComecar(Imagem quadro, DateTimeOffset em)
-    {
-        var captura = _reconhecedor.Capturar(quadro);
-
-        if (!captura.Capturou)
-        {
-            Aviso = captura.Mensagem;
-
-            return;
-        }
-
-        var rosto = captura.Rosto;
-        var pontos = PontosDoRosto.ParaAcompanhar(
-            Ponto(rosto.OlhoDireito),
-            Ponto(rosto.OlhoEsquerdo),
-            Ponto(rosto.Nariz),
-            Ponto(rosto.BocaDireita),
-            Ponto(rosto.BocaEsquerda));
-
-        if (!SessaoDaProvaDeVida.EstaDeFrente(pontos))
-        {
-            Aviso = OlheDeFrente;
-
-            return;
-        }
-
-        Aviso = null;
-        _sessao = SessaoDaProvaDeVida.Iniciar(_desafio, _criterio, new QuadroDaCamera(em, pontos, captura.Modelo));
-        _acompanhamento = new AcompanhamentoDoRosto(quadro, pontos);
+        // A sessão pode ter começado a retomar com este quadro: a câmera travou entre o anterior e ele.
+        _avisoDaCaptura = null;
     }
 
     /// <summary>Os cinco pontos do detector, acompanhados, caem dentro da caixa do rosto detectado, com a folga.</summary>
@@ -155,6 +143,68 @@ public sealed class ProvaDeVidaNaCamera
 
         return Dentro(pontos.OlhoDireito) && Dentro(pontos.OlhoEsquerdo) && Dentro(pontos.Nariz)
             && Dentro(pontos.BocaDireita) && Dentro(pontos.BocaEsquerda);
+    }
+
+    private void TentarComecar(Imagem quadro, DateTimeOffset em)
+    {
+        if (DeFrente(quadro) is not var (pontos, modelo))
+        {
+            return;
+        }
+
+        _sessao = SessaoDaProvaDeVida.Iniciar(_desafio, _criterio, LimiaresCalibrados.SFaceNaLfw, new QuadroDaCamera(em, pontos, modelo));
+        _acompanhamento = new AcompanhamentoDoRosto(quadro, pontos);
+    }
+
+    /// <summary>
+    /// Na retomada, o rosto de frente vai para a sessão com o vetor; se ela o
+    /// aceita como o do começo, o acompanhamento recomeça deste quadro. Sem
+    /// rosto que sirva, o quadro vai vazio, e a sessão conta o tempo.
+    /// </summary>
+    private void Retomar(Imagem quadro, DateTimeOffset em)
+    {
+        var deFrente = DeFrente(quadro);
+        _sessao!.Registrar(new QuadroDaCamera(em, deFrente?.Pontos, deFrente?.Modelo));
+
+        if (deFrente is { } achado && !_sessao.Terminou && !_sessao.Retomando)
+        {
+            _acompanhamento = new AcompanhamentoDoRosto(quadro, achado.Pontos);
+        }
+    }
+
+    /// <summary>
+    /// O rosto do quadro, se ele servir de referência: um só, perto, inteiro
+    /// e de frente, com o vetor. Se não servir, o aviso diz por quê.
+    /// </summary>
+    private (PontosDoRosto Pontos, ModeloFacial Modelo)? DeFrente(Imagem quadro)
+    {
+        var captura = _reconhecedor.Capturar(quadro);
+
+        if (!captura.Capturou)
+        {
+            _avisoDaCaptura = captura.Mensagem;
+
+            return null;
+        }
+
+        var rosto = captura.Rosto;
+        var pontos = PontosDoRosto.ParaAcompanhar(
+            Ponto(rosto.OlhoDireito),
+            Ponto(rosto.OlhoEsquerdo),
+            Ponto(rosto.Nariz),
+            Ponto(rosto.BocaDireita),
+            Ponto(rosto.BocaEsquerda));
+
+        if (!SessaoDaProvaDeVida.EstaDeFrente(pontos))
+        {
+            _avisoDaCaptura = OlheDeFrente;
+
+            return null;
+        }
+
+        _avisoDaCaptura = null;
+
+        return (pontos, captura.Modelo);
     }
 
     private static double Distancia(Ponto detectado, PontoNaImagem acompanhado) =>

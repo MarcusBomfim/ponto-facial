@@ -20,7 +20,7 @@ public sealed class LimiaresCalibradosTests
         var criterio = LimiaresCalibrados.ProvaDeVidaNaLfw;
 
         Assert.Equal(0.157, criterio.RelevoMinimo);
-        Assert.Equal("ensaio simulado na lfw (300 por espécie, 8 espécies), APCER 1%, 2026-11-25", criterio.Origem);
+        Assert.Equal("ensaio simulado na lfw (300 por espécie, 8 espécies), APCER 1%, 2026-12-03", criterio.Origem);
         Assert.Contains("o relevo mínimo é **0,157**", File.ReadAllText(Path.Combine(Raiz(), "docs", "ensaio", "prova-de-vida-lfw.md")), StringComparison.Ordinal);
     }
 

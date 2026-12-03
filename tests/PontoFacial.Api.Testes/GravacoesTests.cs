@@ -76,6 +76,7 @@ public sealed class GravacoesTests(ApiComGravacao api) : IClassFixture<ApiComGra
         Assert.False(resultado.GetProperty("aprovada").GetBoolean());
         Assert.Equal("TempoEsgotado", resultado.GetProperty("motivo").GetString());
         Assert.Contains("resultado=Recusada\nmotivo=TempoEsgotado\n", sessao, StringComparison.Ordinal);
+        Assert.EndsWith("retomadas=0\n", sessao, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 # Ensaio da prova de vida na lfw
 
-Gerado por `tools/PontoFacial.EnsaioDaProvaDeVida` em 2026-11-25, em 25 minutos. As fotos e os quadros não estão no repositório; só este relatório.
+Gerado por `tools/PontoFacial.EnsaioDaProvaDeVida` em 2026-12-03, em 16 minutos. As fotos e os quadros não estão no repositório; só este relatório.
 
 As taxas são as da ISO/IEC 30107-3: o **APCER** é a fração dos ataques de uma espécie que a prova de vida aceitou; o **BPCER**, a das pessoas de verdade que ela recusou. A norma manda informar o APCER de cada espécie e o da pior, e não a média.
 
@@ -30,12 +30,12 @@ Para APCER de até **1%** na pior espécie, o relevo mínimo é **0,157** meia d
 | Espécie | Fizeram os movimentos | Maior relevo | APCER | Intervalo de 95% |
 |---|--:|--:|--:|---|
 | foto parada | 0 de 300 | — | 0,00% | 0,00% a 1,26% |
-| foto plana inclinada | 40 de 300 | 0,020 | 0,00% | 0,00% a 1,26% |
-| foto curvada de lado | 21 de 300 | 0,027 | 0,00% | 0,00% a 1,26% |
-| foto curvada de cima para baixo | 137 de 300 | 0,044 | 0,00% | 0,00% a 1,26% |
-| foto curvada na diagonal | 74 de 300 | 0,236 | 1,00% | 0,34% a 2,90% |
-| foto dobrada na linha do nariz | 26 de 300 | 0,022 | 0,00% | 0,00% a 1,26% |
-| foto dobrada na altura do nariz | 156 de 300 | 0,124 | 0,00% | 0,00% a 1,26% |
+| foto plana inclinada | 41 de 300 | 0,020 | 0,00% | 0,00% a 1,26% |
+| foto curvada de lado | 33 de 300 | 0,030 | 0,00% | 0,00% a 1,26% |
+| foto curvada de cima para baixo | 143 de 300 | 0,044 | 0,00% | 0,00% a 1,26% |
+| foto curvada na diagonal | 82 de 300 | 0,236 | 1,00% | 0,34% a 2,90% |
+| foto dobrada na linha do nariz | 37 de 300 | 0,022 | 0,00% | 0,00% a 1,26% |
+| foto dobrada na altura do nariz | 159 de 300 | 0,124 | 0,00% | 0,00% a 1,26% |
 | troca de fotos | 0 de 300 | — | 0,00% | 0,00% a 1,26% |
 
 A pior espécie é a **foto curvada na diagonal**, com APCER de 1,00% (3 de 300), e é ela que decide o critério. A maior parte das tentativas dela termina antes: o relevo só é julgado quando a foto consegue fazer os três movimentos sem perder o acompanhamento.
@@ -44,16 +44,18 @@ Nas 7 espécies sem nenhum ataque aceito, zero em 300 não quer dizer zero: o AP
 
 ## Onde cada ataque parou
 
-| Espécie | Tempo esgotado | Lado errado | Rosto perdido | Câmera falhou | Sem relevo | Aceitos |
-|---|--:|--:|--:|--:|--:|--:|
-| foto parada | 297 | 0 | 3 | 0 | 0 | 0 |
-| foto plana inclinada | 246 | 2 | 12 | 0 | 40 | 0 |
-| foto curvada de lado | 69 | 0 | 210 | 0 | 21 | 0 |
-| foto curvada de cima para baixo | 83 | 0 | 80 | 0 | 137 | 0 |
-| foto curvada na diagonal | 43 | 14 | 169 | 0 | 71 | 3 |
-| foto dobrada na linha do nariz | 0 | 0 | 274 | 0 | 26 | 0 |
-| foto dobrada na altura do nariz | 1 | 0 | 143 | 0 | 156 | 0 |
-| troca de fotos | 0 | 0 | 300 | 0 | 0 | 0 |
+Cada tentativa está numa coluna só, a de onde parou. A última coluna é à parte: as tentativas que perderam o acompanhamento e voltaram de frente com o mesmo rosto, para refazer o movimento (ADR-0023), terminassem onde terminassem.
+
+| Espécie | Tempo esgotado | Lado errado | Rosto perdido | Câmera falhou | Sem relevo | Aceitos | Retomaram |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| foto parada | 298 | 0 | 2 | 0 | 0 | 0 | 3 |
+| foto plana inclinada | 251 | 5 | 3 | 0 | 41 | 0 | 12 |
+| foto curvada de lado | 97 | 0 | 170 | 0 | 33 | 0 | 210 |
+| foto curvada de cima para baixo | 113 | 2 | 42 | 0 | 143 | 0 | 80 |
+| foto curvada na diagonal | 80 | 22 | 116 | 0 | 79 | 3 | 169 |
+| foto dobrada na linha do nariz | 15 | 1 | 247 | 0 | 37 | 0 | 274 |
+| foto dobrada na altura do nariz | 17 | 2 | 122 | 0 | 159 | 0 | 143 |
+| troca de fotos | 0 | 0 | 300 | 0 | 0 | 0 | 300 |
 
 ## O vídeo gravado
 

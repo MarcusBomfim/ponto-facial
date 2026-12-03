@@ -159,8 +159,8 @@ internal sealed class FabricaQueGrava(IFabricaDeProvas fabrica, string pasta, st
 
     /// <summary>
     /// Escreve o <c>sessao.txt</c>: o desafio, a taxa de quadros que o
-    /// aplicativo pede, a condição e o resultado — o da prova de vida, ou a
-    /// recusa do servidor.
+    /// aplicativo pede, a condição e o resultado — o da prova de vida, com as
+    /// retomadas (ADR-0023), ou a recusa do servidor.
     /// </summary>
     public ProvaDeVida? Fechar(string? recusa)
     {
@@ -173,6 +173,7 @@ internal sealed class FabricaQueGrava(IFabricaDeProvas fabrica, string pasta, st
         texto.Append(CultureInfo.InvariantCulture, $"resultado={(resultado is { Aprovada: true } ? "Aprovada" : "Recusada")}\n");
         texto.Append(CultureInfo.InvariantCulture, $"motivo={resultado?.Motivo?.ToString() ?? (resultado is null ? recusa : null)}\n");
         texto.Append(CultureInfo.InvariantCulture, $"menor-relevo={resultado?.MenorRelevo?.ToString("0.0000", CultureInfo.InvariantCulture)}\n");
+        texto.Append(CultureInfo.InvariantCulture, $"retomadas={resultado?.Retomadas}\n");
         File.WriteAllText(Path.Combine(pasta, "sessao.txt"), texto.ToString());
         File.WriteAllLines(Path.Combine(pasta, "tempos.txt"), prova.Tempos.Select(tempo => tempo.ToString(CultureInfo.InvariantCulture)));
 

@@ -133,15 +133,85 @@ public sealed class ProvaDeVidaNaCameraTests
     }
 
     [Fact]
-    public void Outro_rosto_no_lugar_perde_a_prova()
+    public void Outro_rosto_no_lugar_retoma_e_de_frente_recusa_pelo_vetor()
     {
         var prova = new ProvaDeVidaNaCamera(Fotos.Reconhecedor, Desafio, Criterio);
+        var outro = Fotos.Imagem("sunita-williams-2004.jpg").Reduzida(499);
         prova.Processar(Fotos.Imagem("marcos-pontes.jpg"), Quadro(0));
 
-        prova.Processar(Fotos.Imagem("sunita-williams-2004.jpg").Reduzida(499), Quadro(1));
+        // O acompanhamento se perde: a prova não recusa ainda, pede o rosto de frente.
+        prova.Processar(outro, Quadro(1));
+
+        Assert.False(prova.Terminou);
+        Assert.Equal(Instrucoes.VolteParaAFrente, prova.Instrucao);
+        Assert.Equal(AvisosDaProva.Retomando, prova.Aviso);
+        Assert.Null(prova.MovimentoPedido);
+
+        // De frente, o outro rosto tem outro vetor.
+        prova.Processar(outro, Quadro(2));
 
         Assert.Equal(MotivoDaRecusa.RostoPerdido, prova.Resultado!.Motivo);
-        Assert.Throws<InvalidOperationException>(() => prova.Processar(Fotos.Imagem("marcos-pontes.jpg"), Quadro(2)));
+        Assert.Equal(1, prova.Resultado.Retomadas);
+        Assert.Throws<InvalidOperationException>(() => prova.Processar(Fotos.Imagem("marcos-pontes.jpg"), Quadro(3)));
+    }
+
+    [Fact]
+    public void O_rosto_que_se_perde_e_volta_de_frente_segue_a_prova_com_o_acompanhamento_novo()
+    {
+        var retrato = Fotos.Imagem("marcos-pontes.jpg");
+        var prova = new ProvaDeVidaNaCamera(Fotos.Reconhecedor, Desafio, Criterio);
+        prova.Processar(retrato, Quadro(0));
+        prova.Processar(Fotos.Imagem("sunita-williams-2004.jpg").Reduzida(499), Quadro(1));
+        prova.Processar(retrato, Quadro(2));
+
+        // O acompanhamento perdido não volta: o de agora começou no quadro da retomada.
+        var numero = 3;
+
+        while (!prova.Terminou && numero < 300)
+        {
+            prova.Processar(Deslocada(retrato, numero % 2, 0), Quadro(numero++));
+        }
+
+        Assert.Equal(MotivoDaRecusa.TempoEsgotado, prova.Resultado!.Motivo);
+        Assert.Equal(1, prova.Resultado.Retomadas);
+    }
+
+    [Fact]
+    public void A_camera_trava_e_o_mesmo_rosto_de_frente_retoma_a_prova()
+    {
+        var retrato = Fotos.Imagem("marcos-pontes.jpg");
+        var prova = new ProvaDeVidaNaCamera(Fotos.Reconhecedor, Desafio, Criterio);
+        prova.Processar(retrato, Quadro(0));
+        prova.Processar(Deslocada(retrato, 1, 0), Quadro(1));
+
+        // Meio segundo sem quadro.
+        prova.Processar(Deslocada(retrato, 1, 0), Quadro(9));
+
+        Assert.False(prova.Terminou);
+        Assert.Equal(AvisosDaProva.CameraTravou, prova.Aviso);
+
+        // Na retomada, o aviso da captura vem na frente: diz por que o quadro não serviu.
+        prova.Processar(Fotos.Lisa(retrato.Largura, retrato.Altura, 90), Quadro(10));
+
+        Assert.Equal("Nenhum rosto na imagem. Olhe para a câmera, com o rosto inteiro aparecendo.", prova.Aviso);
+        Assert.Equal(Instrucoes.VolteParaAFrente, prova.Instrucao);
+
+        prova.Processar(Deslocada(retrato, 2, 0), Quadro(11));
+
+        Assert.False(prova.Terminou);
+        Assert.Null(prova.Aviso);
+        Assert.Equal(Movimento.Esquerda, prova.MovimentoPedido);
+
+        // E o acompanhamento recomeçou desse quadro: o retrato parado segue até o tempo acabar.
+        var numero = 12;
+
+        while (!prova.Terminou && numero < 300)
+        {
+            prova.Processar(Deslocada(retrato, 2 + (numero % 2), 0), Quadro(numero++));
+        }
+
+        Assert.Equal(MotivoDaRecusa.TempoEsgotado, prova.Resultado!.Motivo);
+        Assert.Equal(1, prova.Resultado.Retomadas);
     }
 
     [Fact]

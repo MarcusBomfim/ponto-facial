@@ -226,6 +226,39 @@ public sealed class ProvaDeVidaPelaApiTests(ApiDeTestes api) : IClassFixture<Api
     }
 
     [Fact]
+    public async Task A_camera_que_trava_no_meio_da_prova_retoma_com_o_aviso_e_o_cadastro_sai()
+    {
+        var cenario = await Cenario.Montar(api, RelogioDeTeste.Acertar);
+        CamerasDeTeste.Diante(DianteDaCamera.Joao);
+        await ProvasNaApi.Autorizar(cenario.Joao);
+        var inicio = Exemplos.Em(23, 7, 10);
+
+        RelogioDeTeste.Acertar(inicio);
+        var estado = await (await cenario.Joao.PostAsJsonAsync("/api/provas-de-vida", new { finalidade = "Cadastro" }, Cancelamento)).Ler<JsonElement>();
+        var quadros = estado.GetProperty("quadros").GetString()!;
+        var avisos = new List<string?>();
+        var em = 0L;
+
+        // De 100 em 100 ms, menos uma vez: meio segundo sem quadro, depois do quinto.
+        while (estado.GetProperty("situacao").GetString() == "EmAndamento" && em < 60_000)
+        {
+            em += em == 500 ? 500 : 100;
+            RelogioDeTeste.Acertar(inicio + TimeSpan.FromMilliseconds(em + 40));
+            estado = await (await cenario.Joao.PostAsync(quadros, ProvasNaApi.Formulario([em]), Cancelamento)).Ler<JsonElement>();
+
+            if (estado.TryGetProperty("aviso", out var aviso))
+            {
+                avisos.Add(aviso.GetString());
+            }
+        }
+
+        // As duas provas do cadastro passam: a primeira, depois de retomar.
+        Assert.Contains(AvisosDaProva.CameraTravou, avisos);
+        Assert.Equal("Concluida", estado.GetProperty("situacao").GetString());
+        Assert.Equal(2, estado.GetProperty("prova").GetInt32());
+    }
+
+    [Fact]
     public async Task Os_quadros_tem_de_chegar_em_tempo_real()
     {
         var cenario = await Cenario.Montar(api, RelogioDeTeste.Acertar);

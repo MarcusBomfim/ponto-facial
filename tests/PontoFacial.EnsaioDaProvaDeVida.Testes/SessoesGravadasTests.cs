@@ -1,4 +1,5 @@
 using PontoFacial.Dominio.Biometria.Vivacidade;
+using PontoFacial.Dominio.Biometria.Vivacidade.Ensaio;
 using PontoFacial.Rosto;
 
 namespace PontoFacial.EnsaioDaProvaDeVida.Testes;
@@ -19,7 +20,8 @@ public sealed class SessoesGravadasTests : IDisposable
     public void A_sessao_e_refeita_com_o_tempo_de_cada_quadro_e_a_que_nao_terminou_fica_de_fora()
     {
         long[] seguidos = [.. Enumerable.Range(0, 70).Select(i => i * 100L)];
-        long[] comBuraco = [.. seguidos.Select((tempo, i) => i < 10 ? tempo : tempo + 300)];
+        // Na retomada, o movimento recomeça com o tempo inteiro: a sessão com o buraco precisa de mais quadros para esgotá-lo.
+        long[] comBuraco = [.. Enumerable.Range(0, 90).Select(i => i < 10 ? i * 100L : (i * 100L) + 300)];
 
         Gravar("1-seguida", "luz de frente", seguidos);
         Gravar("2-com-buraco", "contraluz", comBuraco);
@@ -33,9 +35,11 @@ public sealed class SessoesGravadasTests : IDisposable
         Assert.Equal(["1-seguida", "2-com-buraco", "3-sem-tempos"], refeitas.Select(sessao => sessao.Nome));
         Assert.Equal(["luz de frente", "contraluz", null], refeitas.Select(sessao => sessao.Condicao));
 
-        // A 10 por segundo no sessao.txt não haveria buraco: é o tempos.txt que o mostra.
+        // A 10 por segundo no sessao.txt não haveria buraco: é o tempos.txt que o mostra, e a prova retoma (ADR-0023).
         Assert.Equal(MotivoDaRecusa.TempoEsgotado, refeitas[0].Resultado!.Motivo);
-        Assert.Equal(MotivoDaRecusa.QuadrosEspacados, refeitas[1].Resultado!.Motivo);
+        Assert.Equal(0, refeitas[0].Resultado!.Retomadas);
+        Assert.Equal(MotivoDaRecusa.TempoEsgotado, refeitas[1].Resultado!.Motivo);
+        Assert.Equal(1, refeitas[1].Resultado!.Retomadas);
         Assert.Equal(MotivoDaRecusa.TempoEsgotado, refeitas[2].Resultado!.Motivo);
         Assert.Equal(Desafio.De([Movimento.Esquerda, Movimento.Cima, Movimento.Direita]).Movimentos, refeitas[0].Resultado!.Desafio.Movimentos);
     }
@@ -45,7 +49,7 @@ public sealed class SessoesGravadasTests : IDisposable
     {
         long[] seguidos = [.. Enumerable.Range(0, 70).Select(i => i * 100L)];
         Gravar("1", "luz de frente", seguidos);
-        Gravar("2", "contraluz", seguidos);
+        Gravar("2", "contraluz", [.. Enumerable.Range(0, 90).Select(i => i < 10 ? i * 100L : (i * 100L) + 300)]);
 
         var refeitas = SessoesGravadas.Rodar(Retratos.Reconhecedor, Tentativa.ParaMedir, _pasta).ToList();
         var relatorio = RelatorioDasGenuinas.Escrever("gravacoes", new DateOnly(2026, 12, 1), LimiaresCalibrados.ProvaDeVidaNaLfw, refeitas);
@@ -54,7 +58,38 @@ public sealed class SessoesGravadasTests : IDisposable
         Assert.Contains("**BPCER de 100,00%**: 2 recusadas em 2 sessões", relatorio, StringComparison.Ordinal);
         Assert.Contains("| contraluz | 1 | 1 | 100,00% |", relatorio, StringComparison.Ordinal);
         Assert.Contains("| 0 | 2 | 0 | 0 | 0 | 0 |", relatorio, StringComparison.Ordinal);
-        Assert.Contains("| 1 | luz de frente | esquerda, cima, direita | recusada: tempo esgotado | — | — |", relatorio, StringComparison.Ordinal);
+        Assert.Contains("Uma sessão retomou a prova ao menos uma vez, e 0 delas foram aceitas", relatorio, StringComparison.Ordinal);
+        Assert.Contains("| 1 | luz de frente | esquerda, cima, direita | recusada: tempo esgotado | 0 | — | — |", relatorio, StringComparison.Ordinal);
+        Assert.Contains("| 2 | contraluz | esquerda, cima, direita | recusada: tempo esgotado | 1 | — | — |", relatorio, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void O_relatorio_dos_ataques_conta_as_tentativas_que_retomaram()
+    {
+        // O retrato parado, uma vez com a câmera travando no meio: as duas esgotam o tempo, e uma retomou.
+        Gravar("1", null, [.. Enumerable.Range(0, 70).Select(i => i * 100L)]);
+        Gravar("2", null, [.. Enumerable.Range(0, 90).Select(i => i < 10 ? i * 100L : (i * 100L) + 300)]);
+        var resultados = SessoesGravadas.Rodar(Retratos.Reconhecedor, Tentativa.ParaMedir, _pasta).Select(sessao => sessao.Resultado!).ToArray();
+
+        var ensaio = new PontoFacial.Dominio.Biometria.Vivacidade.Ensaio.EnsaioDaProvaDeVida();
+        ensaio.RegistrarAtaque(Especies.FotoParada, null);
+        ensaio.RegistrarAtaque(Especies.FotoParada, null);
+        var avaliacao = ensaio.Avaliar(LimiaresCalibrados.ProvaDeVidaNaLfw);
+
+        var relatorio = Relatorio.Escrever(new DadosDoRelatorio(
+            "base de teste",
+            new DateOnly(2026, 12, 3),
+            TimeSpan.FromMinutes(1),
+            2,
+            1,
+            0,
+            0.01,
+            avaliacao,
+            new Dictionary<EspecieDeAtaque, ProvaDeVida[]> { [Especies.FotoParada] = resultados },
+            new Dictionary<EspecieDeAtaque, int> { [Especies.FotoParada] = 0 },
+            []));
+
+        Assert.Contains("| foto parada | 2 | 0 | 0 | 0 | 0 | 0 | 1 |", relatorio, StringComparison.Ordinal);
     }
 
     [Fact]

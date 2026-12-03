@@ -153,15 +153,15 @@ O critério foi medido com a ferramenta [`PontoFacial.EnsaioDaProvaDeVida`](tool
 | Espécie de ataque | Fizeram os movimentos | Aceitas |
 |---|--:|--:|
 | foto parada | 0 | 0 |
-| foto plana inclinada, até na diagonal | 40 | 0 |
-| foto curvada de lado | 21 | 0 |
-| foto curvada de cima para baixo | 137 | 0 |
-| foto curvada na diagonal | 74 | 3 |
-| foto dobrada na linha do nariz | 26 | 0 |
-| foto dobrada na altura do nariz | 156 | 0 |
+| foto plana inclinada, até na diagonal | 41 | 0 |
+| foto curvada de lado | 33 | 0 |
+| foto curvada de cima para baixo | 143 | 0 |
+| foto curvada na diagonal | 82 | 3 |
+| foto dobrada na linha do nariz | 37 | 0 |
+| foto dobrada na altura do nariz | 159 | 0 |
 | troca de fotos | 0 | 0 |
 
-Para APCER de até 1% na pior espécie, como a ISO/IEC 30107-3 manda medir, o relevo mínimo é **0,157**. A foto enrolada na diagonal é o ponto fraco, registrado na ADR-0009. Uma gravação de vídeo acerta o sorteio uma vez em 56.
+Para APCER de até 1% na pior espécie, como a ISO/IEC 30107-3 manda medir, o relevo mínimo é **0,157**. A foto enrolada na diagonal é o ponto fraco, registrado na ADR-0009. Com a retomada da ADR-0023, mais fotos chegam ao fim dos movimentos, mas nenhuma a mais passa no relevo. Uma gravação de vídeo acerta o sorteio uma vez em 56.
 
 **A falsa rejeição ainda não foi medida.** Medi-la pede gente de verdade fazendo o desafio diante de uma câmera, e as bases públicas de vídeo com o rosto virando são só de pesquisa ou não têm o movimento. Para isso, o aplicativo tem uma página de gravação, só em desenvolvimento (ADR-0022). Ela grava as provas de vida de verdade, com os quadros que o servidor recebeu, numa pasta fora do repositório, e a ferramenta de ensaio as refaz e conta as recusadas. A medida com o pessoal de uma empresa fica para a Parte 8. Até lá, o código pessoal está sempre disponível. O [relatório](docs/ensaio/prova-de-vida-lfw.md) traz cada espécie, onde cada ataque parou e o que o ensaio não mede: a luz, as máscaras e os rostos injetados no lugar da câmera (ADR-0008).
 
@@ -396,6 +396,7 @@ As decisões de projeto estão registradas em [`docs/adr`](docs/adr):
 - [ADR-0020 — O aplicativo é uma página web sem build, a prova de vida roda no servidor, e o quiosque é um papel do token](docs/adr/0020-aplicativo-web-e-prova-de-vida-no-servidor.md)
 - [ADR-0021 — O aplicativo segue as WCAG 2.2 até o nível AA, conferidas no navegador, e o código pessoal é a saída de quem não faz a prova](docs/adr/0021-acessibilidade-do-aplicativo.md)
 - [ADR-0022 — A falsa rejeição se mede com provas gravadas pelo próprio aplicativo, só em desenvolvimento e fora do repositório](docs/adr/0022-falsa-rejeicao-com-provas-gravadas-pelo-aplicativo.md)
+- [ADR-0023 — Quando o acompanhamento se perde ou a câmera trava, a prova de vida retoma com o mesmo rosto, no máximo duas vezes](docs/adr/0023-a-prova-de-vida-retoma-com-o-mesmo-rosto.md)
 
 ## Como rodar
 
@@ -525,6 +526,7 @@ O projeto é construído em oito partes, cada uma entregue funcionando, testada 
 - **Os pontos são acompanhados, e não detectados de novo.** O fluxo óptico de Lucas e Kanade, em pirâmide e conferido na volta, segue nove pontos do rosto a partir do quadro de referência. O detector só confere que os pontos continuam dentro da caixa do rosto. Um protótipo mostrou por quê: numa foto inclinada, o detector põe o nariz onde um rosto teria nariz, e a foto parecia ter relevo.
 - **O relevo pela homografia.** O movimento dos olhos e dos cantos da boca é o de um plano; o nariz que não o acompanha está fora dele. O relevo é o menor entre o lateral (o nariz contra as bochechas) e o vertical (contra a raiz do nariz e o centro da boca): papel e tela só se curvam numa direção por vez.
 - **A sessão recusa cedo e diz por quê** — tempo esgotado, lado errado, rosto perdido, câmera falhando —, menos quando falta relevo: aí a frase é a mesma para qualquer um, para não ensinar o ataque.
+- **O rosto que vira demais ou a câmera que trava não recusam de cara.** A prova pede o rosto de frente outra vez, confere pelo vetor que é quem começou e refaz o movimento, no máximo duas vezes (ADR-0023). No auge, a tela diz para segurar, e avisa quando o rosto passa de uns 35°: perto do perfil, o acompanhamento se perde.
 - **Só a prova aprovada identifica pelo rosto.** A conferência compara com o cadastro o rosto do começo e o do fim da prova, e a identificação recusa a conferência de um vetor solto: "uma foto dele conferiria do mesmo jeito".
 - **As taxas da ISO/IEC 30107-3**: o APCER por espécie de ataque, com o intervalo de 95% de Wilson, a pior espécie, o BPCER quando há sessões genuínas, e o critério calibrado pela pior espécie com a regra de três.
 - **O ensaio numa câmera simulada.** A ferramenta põe as fotos da LFW em tamanho real diante de uma webcam de 640×480 — planas, curvadas em três eixos, dobradas, trocadas —, com o tremor da mão e o ruído do sensor, e um atacante que segue a tela. Cada imagem é feita raio a raio, e o resto é o sistema de verdade.

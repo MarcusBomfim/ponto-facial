@@ -27,7 +27,8 @@ public sealed class ProvaDeVida
         double? menorRelevo,
         MotivoDaRecusa? motivo,
         ModeloFacial? modeloInicial,
-        ModeloFacial? modeloFinal)
+        ModeloFacial? modeloFinal,
+        int retomadas)
     {
         Desafio = desafio;
         Criterio = criterio;
@@ -38,6 +39,7 @@ public sealed class ProvaDeVida
         Motivo = motivo;
         ModeloInicial = modeloInicial;
         ModeloFinal = modeloFinal;
+        Retomadas = retomadas;
     }
 
     public Desafio Desafio { get; }
@@ -68,4 +70,7 @@ public sealed class ProvaDeVida
 
     /// <summary>O vetor do rosto no último quadro, de frente, depois dos movimentos.</summary>
     public ModeloFacial? ModeloFinal { get; }
+
+    /// <summary>Quantas vezes a prova retomou, depois de o acompanhamento se perder ou de a câmera travar (ADR-0023).</summary>
+    public int Retomadas { get; }
 }

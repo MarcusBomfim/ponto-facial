@@ -40,7 +40,9 @@ internal static class RostosDeTeste
         var desafio = Desafio.De([Movimento.Esquerda, Movimento.Cima, Movimento.Direita]);
         var quadros = Cenas.Seguindo(Cenas.Cabeca, desafio, Cenas.Obedecendo);
         var deslocamento = em - quadros[^1].Em;
-        var sessao = SessaoDaProvaDeVida.Iniciar(desafio, Cenas.Criterio, new QuadroDaCamera(Cenas.Quadro(0) + deslocamento, Cenas.Ver(Cenas.Cabeca), noComeco));
+        // O limiar da retomada é do reconhecedor do rosto dado: os testes do banco usam vetores do SFace.
+        var mesmaPessoa = LimiarDeAceitacao.De(noComeco.Reconhecedor, 0.9, "valor de teste");
+        var sessao = SessaoDaProvaDeVida.Iniciar(desafio, Cenas.Criterio, mesmaPessoa, new QuadroDaCamera(Cenas.Quadro(0) + deslocamento, Cenas.Ver(Cenas.Cabeca), noComeco));
 
         foreach (var quadro in quadros)
         {

@@ -1,6 +1,6 @@
 # ADR-0007 — A prova de vida pede movimentos sorteados e mede o relevo do nariz
 
-**Status:** aceita
+**Status:** aceita. O acompanhamento perdido e a câmera que trava, no item 5, passaram a retomar a prova, em vez de recusar (ADR-0023).
 
 ## Contexto
 

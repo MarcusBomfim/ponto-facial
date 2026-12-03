@@ -28,5 +28,5 @@ public static class LimiaresCalibrados
     /// </summary>
     public static CriterioDaProvaDeVida ProvaDeVidaNaLfw { get; } = CriterioDaProvaDeVida.De(
         0.157,
-        "ensaio simulado na lfw (300 por espécie, 8 espécies), APCER 1%, 2026-11-25");
+        "ensaio simulado na lfw (300 por espécie, 8 espécies), APCER 1%, 2026-12-03");
 }

@@ -86,8 +86,10 @@ internal static class Relatorio
         Linha();
         Linha($"## Onde cada ataque parou");
         Linha();
-        Linha($"| Espécie | Tempo esgotado | Lado errado | Rosto perdido | Câmera falhou | Sem relevo | Aceitos |");
-        Linha($"|---|--:|--:|--:|--:|--:|--:|");
+        Linha($"Cada tentativa está numa coluna só, a de onde parou. A última coluna é à parte: as tentativas que perderam o acompanhamento e voltaram de frente com o mesmo rosto, para refazer o movimento (ADR-0023), terminassem onde terminassem.");
+        Linha();
+        Linha($"| Espécie | Tempo esgotado | Lado errado | Rosto perdido | Câmera falhou | Sem relevo | Aceitos | Retomaram |");
+        Linha($"|---|--:|--:|--:|--:|--:|--:|--:|");
 
         foreach (var (especie, resultados) in dados.Resultados)
         {
@@ -95,7 +97,9 @@ internal static class Relatorio
             var completos = resultados.Where(resultado => resultado.MenorRelevo is not null).ToList();
             var aceitos = completos.Count(resultado => criterio.Aceita(resultado.MenorRelevo!.Value));
 
-            Linha($"| {especie.Nome} | {Contar(MotivoDaRecusa.TempoEsgotado):N0} | {Contar(MotivoDaRecusa.MovimentoTrocado):N0} | {Contar(MotivoDaRecusa.RostoPerdido):N0} | {Contar(MotivoDaRecusa.QuadrosEspacados):N0} | {completos.Count - aceitos:N0} | {aceitos:N0} |");
+            var retomaram = resultados.Count(resultado => resultado.Retomadas > 0);
+
+            Linha($"| {especie.Nome} | {Contar(MotivoDaRecusa.TempoEsgotado):N0} | {Contar(MotivoDaRecusa.MovimentoTrocado):N0} | {Contar(MotivoDaRecusa.RostoPerdido):N0} | {Contar(MotivoDaRecusa.QuadrosEspacados):N0} | {completos.Count - aceitos:N0} | {aceitos:N0} | {retomaram:N0} |");
         }
 
         Linha();

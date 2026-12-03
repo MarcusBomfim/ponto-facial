@@ -58,7 +58,7 @@ internal sealed class CamerasDeTeste : IFabricaDeProvas
 
         public string? Instrucao => _sessao is null ? Instrucoes.OlheParaACamera : _sessao.Instrucao;
 
-        public string? Aviso => null;
+        public string? Aviso => _sessao?.Aviso;
 
         public Movimento? MovimentoPedido => _sessao?.MovimentoPedido;
 
@@ -75,7 +75,16 @@ internal sealed class CamerasDeTeste : IFabricaDeProvas
 
             if (_sessao is null)
             {
-                _sessao = SessaoDaProvaDeVida.Iniciar(desafio, LimiaresCalibrados.ProvaDeVidaNaLfw, new QuadroDaCamera(em, Cenas.Ver(pontos), quem.Rosto));
+                _sessao = SessaoDaProvaDeVida.Iniciar(desafio, LimiaresCalibrados.ProvaDeVidaNaLfw, LimiaresCalibrados.SFaceNaLfw, new QuadroDaCamera(em, Cenas.Ver(pontos), quem.Rosto));
+
+                return true;
+            }
+
+            // Na retomada, a cabeça volta de frente de uma vez, com o rosto.
+            if (_sessao.Retomando)
+            {
+                _fracao = 0;
+                _sessao.Registrar(new QuadroDaCamera(em, Cenas.Ver(pontos), quem.Rosto));
 
                 return true;
             }

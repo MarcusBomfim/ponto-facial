@@ -140,7 +140,7 @@ public sealed class CadastroFacialTests
         var cadastro = CadastroFacial.Cadastrar(Autorizacao(), CapturasDoJoao, Limiar, Exemplos.Em(23, 8, 0));
         var desafio = Desafio.De([Movimento.Esquerda, Movimento.Cima, Movimento.Direita]);
         var sessao = Cenas.Iniciar(Cenas.Cabeca, desafio);
-        sessao.Registrar(new QuadroDaCamera(Cenas.Quadro(1), null));
+        sessao.Registrar(new QuadroDaCamera(Cenas.Quadro(1), Cenas.Ver(Cenas.Cabeca, -30)));
 
         var erro = Assert.Throws<ExcecaoDeDominio>(() => cadastro.Conferir(sessao.Resultado!, Limiar));
 

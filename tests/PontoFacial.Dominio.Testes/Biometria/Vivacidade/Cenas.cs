@@ -30,6 +30,12 @@ internal static class Cenas
 
     public static readonly ModeloFacial RostoDoFim = ModeloFacial.De("teste-4d", [1f, 0f, 0.1f, 0f]);
 
+    /// <summary>Outra pessoa, para a retomada: longe dos dois rostos acima.</summary>
+    public static readonly ModeloFacial OutroRosto = ModeloFacial.De("teste-4d", [0f, 0f, 0f, 1f]);
+
+    /// <summary>O limiar da retomada nos testes: os dois rostos acima passam, o outro não.</summary>
+    public static readonly LimiarDeAceitacao MesmaPessoa = LimiarDeAceitacao.De("teste-4d", 0.9, "valor de teste");
+
     /// <summary>Olho direito, olho esquerdo, nariz, boca direita, boca esquerda, entre os olhos, centro da boca, bochechas.</summary>
     public static readonly Ponto3D[] Cabeca =
     [
@@ -90,12 +96,19 @@ internal static class Cenas
     /// rosto.
     /// </summary>
     /// <param name="pose">O giro e a inclinação, em graus, do auge de cada movimento.</param>
-    public static List<QuadroDaCamera> Seguindo(Ponto3D[] pontos, Desafio desafio, Func<Movimento, (double Giro, double Inclinacao)> pose)
+    public static List<QuadroDaCamera> Seguindo(Ponto3D[] pontos, Desafio desafio, Func<Movimento, (double Giro, double Inclinacao)> pose) =>
+        Seguindo(pontos, desafio.Movimentos, pose, primeiro: 1);
+
+    /// <summary>
+    /// Os mesmos movimentos de quem segue o desafio, a partir do quadro de
+    /// número dado: para emendar depois de uma retomada.
+    /// </summary>
+    public static List<QuadroDaCamera> Seguindo(Ponto3D[] pontos, IEnumerable<Movimento> movimentos, Func<Movimento, (double Giro, double Inclinacao)> pose, int primeiro)
     {
         var quadros = new List<QuadroDaCamera>();
-        var numero = 1;
+        var numero = primeiro;
 
-        foreach (var movimento in desafio.Movimentos)
+        foreach (var movimento in movimentos)
         {
             var (giro, inclinacao) = pose(movimento);
             IEnumerable<double> fracoes = [.. Enumerable.Range(1, 10).Select(i => i / 10.0), 1, 1, 1, .. Enumerable.Range(0, 10).Select(i => 1 - ((i + 1) / 10.0))];
@@ -121,7 +134,7 @@ internal static class Cenas
     };
 
     public static SessaoDaProvaDeVida Iniciar(Ponto3D[] pontos, Desafio desafio, CriterioDaProvaDeVida? criterio = null) =>
-        SessaoDaProvaDeVida.Iniciar(desafio, criterio ?? Criterio, new QuadroDaCamera(Quadro(0), Ver(pontos), RostoDoComeco));
+        SessaoDaProvaDeVida.Iniciar(desafio, criterio ?? Criterio, MesmaPessoa, new QuadroDaCamera(Quadro(0), Ver(pontos), RostoDoComeco));
 
     /// <summary>Registra os quadros até a sessão terminar, e devolve o resultado.</summary>
     public static ProvaDeVida Rodar(SessaoDaProvaDeVida sessao, IEnumerable<QuadroDaCamera> quadros)

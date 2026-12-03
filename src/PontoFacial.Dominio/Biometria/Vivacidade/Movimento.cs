@@ -23,6 +23,9 @@ public static class Instrucoes
 
     public const string VolteParaAFrente = "Volte a olhar para a câmera.";
 
+    /// <summary>No auge do movimento: o giro já basta, e virar mais só atrapalha o acompanhamento.</summary>
+    public const string SegureAssim = "Segure assim, sem virar mais.";
+
     public static string Do(Movimento movimento) => movimento switch
     {
         Movimento.Esquerda => "Vire o rosto devagar para a sua esquerda.",
